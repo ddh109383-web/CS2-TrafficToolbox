@@ -272,7 +272,9 @@ namespace RoadLaneLock
    }
    return yes;
   }
-  string PrefabName(Entity prefab){try{return World.GetOrCreateSystemManaged<Game.Prefabs.PrefabSystem>().GetPrefabName(prefab)??"";}catch{return "";}}
+  // G63: GetPrefabName returned billboard prop names for road edges in the 0.3.14 log; the prefab
+  // object's own name is reliable.
+  string PrefabName(Entity prefab){try{return World.GetOrCreateSystemManaged<Game.Prefabs.PrefabSystem>().TryGetPrefab(new Game.Prefabs.PrefabRef{m_Prefab=prefab},out Game.Prefabs.PrefabBase p)&&p!=null?p.name:"";}catch{return "";}}
   string EdgeName(Entity e)=>EntityManager.HasComponent<Game.Prefabs.PrefabRef>(e)?PrefabName(EntityManager.GetComponentData<Game.Prefabs.PrefabRef>(e).m_Prefab):"?";
 
   // Live check for the double yellow line (G25): every node at the ends of double-yellow roads, what
@@ -387,7 +389,7 @@ namespace RoadLaneLock
    }
    if(onClosed+onKept==0)return;
    var keptNear=new List<string>();
-   foreach(var p in people){if(keptNear.Count>=8)break;var l=EntityManager.GetComponentData<Game.Creatures.HumanCurrentLane>(p).m_Lane;if(!keptWalkways.TryGetValue(l,out var kn))continue;OnCarriageway(kn,l,out float near);float len=EntityManager.HasComponent<Curve>(l)?EntityManager.GetComponentData<Curve>(l).m_Length:0;keptNear.Add("节点"+kn.Index+" 车道"+l.Index+" 离车道"+near.ToString("0.0")+"m 长"+len.ToString("0")+"m");}
+   foreach(var p in people){if(keptNear.Count>=8)break;var l=EntityManager.GetComponentData<Game.Creatures.HumanCurrentLane>(p).m_Lane;if(!keptWalkways.TryGetValue(l,out var kn))continue;OnCarriageway(kn,l,out float near);float len=EntityManager.HasComponent<Curve>(l)?EntityManager.GetComponentData<Curve>(l).m_Length:0;var fl=EntityManager.HasComponent<PedestrianLane>(l)?EntityManager.GetComponentData<PedestrianLane>(l).m_Flags.ToString():"?";keptNear.Add("节点"+kn.Index+" 车道"+l.Index+" 离车道"+near.ToString("0.0")+"m 长"+len.ToString("0")+"m "+fl+(CutsCarLane(kn,l)?" 穿车道":" 不穿"));}
    Diagnostics.Event("crossingLeak",new{OnClosed=onClosed,OnKept=onKept,Replanning=obsolete,Nodes=byNode,Lanes=flags,KeptNear=keptNear});
    Mod.Log.Info("禁止过街抽查：已关横道上 "+onClosed+" 人，路口内保留的人行道上 "+onKept+" 人");
   }
@@ -395,6 +397,33 @@ namespace RoadLaneLock
   // G60: a walkway that passes over the junction's driving area (0.3.13 check: people crossing the
   // middle of closed junctions all walked AllowMiddle lanes that CrossesRoad had kept). Any point of the
   // walkway within 1.8 m of a driving lane in the junction counts; corner pavements stay further away.
+  // G62: the 0.3.14 check found the walkways people stood on 2.8-4.1 m from every driving lane, so
+  // the distance test kept them. This one asks whether the walkway's path actually crosses a driving
+  // lane of the junction (both drawn as 8-piece polylines); a pavement round the corner never does.
+  bool CutsCarLane(Entity node,Entity lane)
+  {
+   if(!EntityManager.HasComponent<Curve>(lane)||!EntityManager.HasBuffer<SubLane>(node))return false;
+   var b=EntityManager.GetComponentData<Curve>(lane).m_Bezier;
+   static bool Cut(float2 p1,float2 p2,float2 q1,float2 q2)
+   {
+    float2 r=p2-p1,s=q2-q1;float den=r.x*s.y-r.y*s.x;if(math.abs(den)<1e-5f)return false;
+    float2 w=q1-p1;float t=(w.x*s.y-w.y*s.x)/den,u=(w.x*r.y-w.y*r.x)/den;
+    return t>0.02f&&t<0.98f&&u>0f&&u<1f;
+   }
+   foreach(var sub in EntityManager.GetBuffer<SubLane>(node,true))
+   {
+    var car=sub.m_SubLane;
+    if(!EntityManager.HasComponent<CarLane>(car)||!EntityManager.HasComponent<Curve>(car))continue;
+    var c=EntityManager.GetComponentData<Curve>(car).m_Bezier;
+    for(int i=0;i<8;i++)
+    {
+     var p1=MathUtils.Position(b,i/8f).xz;var p2=MathUtils.Position(b,(i+1)/8f).xz;
+     for(int k=0;k<8;k++)if(Cut(p1,p2,MathUtils.Position(c,k/8f).xz,MathUtils.Position(c,(k+1)/8f).xz))return true;
+    }
+   }
+   return false;
+  }
+
   bool OnCarriageway(Entity node,Entity lane,out float nearest)
   {
    nearest=float.MaxValue;
@@ -549,7 +578,7 @@ namespace RoadLaneLock
      bool crossing=(flags&(PedestrianLaneFlags.Crosswalk|PedestrianLaneFlags.Unsafe))!=0;
      // Any other non-sidewalk walkway in the junction that crosses one of its roads (unmarked
      // crossings over the road surface).
-     if(!crossing&&(flags&PedestrianLaneFlags.SideConnection)==0)crossing=CrossesRoad(node,lane)||OnCarriageway(node,lane,out _);
+     if(!crossing&&(flags&PedestrianLaneFlags.SideConnection)==0)crossing=CrossesRoad(node,lane)||OnCarriageway(node,lane,out _)||CutsCarLane(node,lane);
      if(crossing)wantCrossing[lane]=node;else keptWalkways[lane]=node;
     }
    }

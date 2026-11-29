@@ -237,7 +237,22 @@ namespace RoadLaneLock
    if(monitorOpen)DrawJamOverlay(buffer);
    if(!monitorOpen&&previewDirection!=0)DrawDirections(previewRoad,previewDirection,false,true);
    if(monitorOpen&&picker.Picking)Stripe(picker.Hovered,0.5f,new UnityEngine.Color32(255,178,65,185),2.4f);
-   if(picker.Active){
+   // G61: on the 车道规则 page the chosen road gets a box over its whole width in the colour of the
+   // rule tab (bright outline, faint fill); the road under the mouse gets a fainter one.
+   void Box(Entity road,byte outline,byte fill,float line)
+   {
+    if(!RoadInspector.IsRoad(EntityManager,road)||!EntityManager.HasComponent<Game.Net.EdgeGeometry>(road)||!EntityManager.HasComponent<Game.Net.Curve>(road))return;
+    var g=EntityManager.GetComponentData<Game.Net.EdgeGeometry>(road);
+    float w=math.max(math.distance(g.m_Start.m_Left.a.xz,g.m_Start.m_Right.a.xz),math.distance(g.m_End.m_Left.d.xz,g.m_End.m_Right.d.xz));
+    buffer.DrawCurve(UiTheme.Rule(laneTab,outline),UiTheme.Rule(laneTab,fill),line,0,EntityManager.GetComponentData<Game.Net.Curve>(road).m_Bezier,w+1.2f,new float2(0,0));
+   }
+   if(picker.Active&&!monitorOpen){
+    var target=picker.Picking?picker.Hovered:picker.Selected;
+    Box(target,250,46,.7f);
+    var other=picker.Hovered;
+    if(!picker.Picking&&other!=Entity.Null&&other!=picker.Selected)Box(other,140,18,.45f);
+   }
+   else if(picker.Active){
     var target=picker.Picking?picker.Hovered:picker.Selected;
     Stripe(target,0,new UnityEngine.Color32(255,255,255,160),0.55f,true);Stripe(target,1,new UnityEngine.Color32(255,255,255,160),0.55f,true);
     // With a road chosen, the road under the mouse stays outlined faintly: a click switches to it.
