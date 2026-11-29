@@ -11,7 +11,9 @@ namespace RoadLaneLock
 {
  // G32: riders per public transport line. The game keeps only citywide passenger counts, so boardings
  // are counted here: a passenger entity that was not on the vehicle at the last sample has boarded.
- // Counts run per in-game month (this month and last month) and are saved with the city.
+ // Counts run per in-game month (this month and last month) and are saved with the city. The game's
+ // economy "month" is one game day, so months are counted in simulation frames, not calendar dates
+ // (the calendar month barely moves: 0.3.10 stayed in one month for two hours of play).
  public sealed class TransitRidership:GameSystemBase,ISerializable,IDefaultSerializable
  {
   internal static TransitRidership Current;
@@ -30,15 +32,18 @@ namespace RoadLaneLock
   // About once a second at normal speed.
   public override int GetUpdateInterval(SystemUpdatePhase phase)=>64;
 
+  Game.Simulation.SimulationSystem simulation;
   int MonthNow()
   {
-   try{var d=World.GetOrCreateSystemManaged<Game.Simulation.TimeSystem>().GetCurrentDateTime();return d.Year*12+d.Month-1;}catch{return monthKey;}
+   simulation??=World.GetOrCreateSystemManaged<Game.Simulation.SimulationSystem>();
+   return (int)(simulation.frameIndex/(uint)Game.Simulation.TimeSystem.kTicksPerDay);
   }
 
   protected override void OnUpdate()
   {
    int now=MonthNow();
    if(monthKey<0)monthKey=now;
+   else if(now<monthKey)monthKey=now; // frame counter went back (should not happen): just re-anchor
    else if(now!=monthKey)
    {
     foreach(var c in lines.Values){c.Last=now==monthKey+1?c.Month:0;c.Month=0;}
@@ -98,7 +103,7 @@ namespace RoadLaneLock
 
   public void Serialize<W>(W writer) where W:IWriter
   {
-   writer.Write(1);writer.Write(monthKey);
+   writer.Write(2);writer.Write(monthKey);
    int n=0;foreach(var p in lines)if(EntityManager.Exists(p.Key))n++;
    writer.Write(n);
    foreach(var p in lines){if(!EntityManager.Exists(p.Key))continue;writer.Write(p.Key);writer.Write(p.Value.Month);writer.Write(p.Value.Last);}
@@ -106,8 +111,9 @@ namespace RoadLaneLock
   public void Deserialize<R>(R reader) where R:IReader
   {
    lines.Clear();aboard.Clear();
-   reader.Read(out int version);if(version!=1)throw new System.InvalidOperationException("不支持的线路客流存档版本。");
+   reader.Read(out int version);if(version!=1&&version!=2)throw new System.InvalidOperationException("不支持的线路客流存档版本。");
    reader.Read(out monthKey);
+   if(version==1)monthKey=-1; // 0.3.10 stored a calendar month: keep the counts, re-anchor on the first update
    reader.Read(out int n);if(n<0||n>100000)throw new System.InvalidOperationException("线路客流存档长度无效。");
    for(int i=0;i<n;i++){reader.Read(out Entity e);reader.Read(out int m);reader.Read(out int l);if(e!=Entity.Null)lines[e]=new Count{Month=m,Last=l};}
   }
