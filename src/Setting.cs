@@ -15,9 +15,10 @@ namespace RoadLaneLock
   // Also switched from the panel header.
   [SettingsUISection(Section,AppearanceGroup)]
   public bool VanillaTheme{get;set;}
-  // Prototype: hook before the game's navigation instead of replacing it.
+  // After a game update this build has not been checked against: pause the lane lock (off by default;
+  // the rules stay saved either way).
   [SettingsUISection(Section,Group)]
-  public bool HookExecutor{get;set;}
+  public bool PauseOnGameUpdate{get;set;}
   // Selecting a public transport vehicle or stop opens the transit page on its line.
   [SettingsUISection(Section,TransitGroup)]
   public bool AutoOpenTransit{get;set;}=true;
@@ -38,7 +39,7 @@ namespace RoadLaneLock
   public bool ExportTranslation{set{var path=L.ExportTemplate();if(path!=null){Mod.Log.Info("翻译模板已导出："+path);L.OpenFolder();}}}
   [SettingsUIButton,SettingsUISection(Section,LanguageGroup)]
   public bool OpenLanguageFolder{set{L.OpenFolder();L.Refresh(true);}}
-  public override void SetDefaults(){HookExecutor=false;AutoOpenTransit=true;SyncNativeLine=true;ClearParkedOnBan=true;DoubleYellowReroute=true;CrossingReroute=true;VanillaTheme=false;}
+  public override void SetDefaults(){PauseOnGameUpdate=false;AutoOpenTransit=true;SyncNativeLine=true;ClearParkedOnBan=true;DoubleYellowReroute=true;CrossingReroute=true;VanillaTheme=false;}
  }
 
  // Settings page text for one game language, from the same tables as the panel (source = Simplified Chinese).
@@ -70,8 +71,8 @@ namespace RoadLaneLock
     {setting.GetOptionLabelLocaleID(nameof(Setting.CrossingReroute)),T("禁止过街后让行人改道")},
     {setting.GetOptionDescLocaleID(nameof(Setting.CrossingReroute)),T("路口新关闭人行横道时，已经规划好要从这里过马路的行人立即重新寻路，不再横穿。")},
     {setting.GetOptionDescLocaleID(nameof(Setting.DoubleYellowReroute)),T("双黄线新封住出入口车道时，已经规划好要走这些车道的车辆立即重新寻路，不再压线驶过。")},
-    {setting.GetOptionLabelLocaleID(nameof(Setting.HookExecutor)),T("新执行器（测试）")},
-    {setting.GetOptionDescLocaleID(nameof(Setting.HookExecutor)),T("开启后不再替换原版车辆导航，改为在原版导航前锁定车道，并按完整路线选择入口车道。旧执行器停用；绕行、市政保底暂不可用。逐车诊断写入 Logs/RoadLaneLock-events.jsonl。")},
+    {setting.GetOptionLabelLocaleID(nameof(Setting.PauseOnGameUpdate)),T("游戏更新后暂停车道规则")},
+    {setting.GetOptionDescLocaleID(nameof(Setting.PauseOnGameUpdate)),T("游戏更新到本模组还没验证过的版本时，暂停禁止变道、限行和拥堵疏导对车辆的控制，等模组更新后再恢复。规则会照常保存，不会丢。默认关闭：游戏更新后照常运行。")},
     {setting.GetOptionLabelLocaleID(nameof(Setting.ExportTranslation)),T("导出翻译模板")},
     {setting.GetOptionDescLocaleID(nameof(Setting.ExportTranslation)),T("把全部界面文字和英文原文写到语言文件夹的 template.json，照着翻译后另存为「语言代码.json」（如 ja-JP.json）即可。")},
     {setting.GetOptionLabelLocaleID(nameof(Setting.OpenLanguageFolder)),T("打开语言文件夹")},

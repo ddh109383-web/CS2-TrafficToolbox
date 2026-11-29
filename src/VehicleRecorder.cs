@@ -199,7 +199,7 @@ namespace RoadLaneLock
    writer=new StreamWriter(new FileStream(FilePath,FileMode.CreateNew,FileAccess.Write,FileShare.Read),System.Text.Encoding.UTF8,65536);
    nextFlushSeconds=1;vehicleTypeCache.Clear();sequence=0;Vehicles=0;pathCache.Clear();pathRevisions.Clear();laneCache.Clear();navigationCache.Clear();frameSignals.Clear();
    Write(new {Kind="header",Format=4,RecordingMode=RecordingMode,RecordingRoads=recordingRoadIds,FollowSeconds=120,UTC=DateTime.UtcNow,Version=Mod.Version,Scope="Union of the roads identified by RecordingMode and RecordingRoads, their two nodes and directly adjacent edges; scope refreshed each sample, deduplicated; follow for 120 wall-clock seconds after leaving. Per simulation update. Actions records applied directional locks and new mod detours. Mask 1 goes toward Start, 2 toward End, 3 both. Delta paths referenced by Entity+PathRevision; lanes emitted on first sight or change, latest definition persists. Navigation is an array on change (including signal changes), otherwise the sequence of the last array for this entity/version."});writer.Flush();
-   World.GetExistingSystemManaged<RuntimeCoordinator>().Executor.RecordLocks=true;
+   
    Status=ManualRecording?"正在记录自选路段。":"正在记录全部已启用路口；范围随规则更新，驶离后继续跟踪120秒。";
   }
   private readonly JsonSerializer serializer = JsonSerializer.CreateDefault();
@@ -211,7 +211,7 @@ namespace RoadLaneLock
   public void Stop(string reason="手动停止")
   {
    if(writer==null)return;
-   World.GetExistingSystemManaged<RuntimeCoordinator>().Executor.RecordLocks=false;
+   
    try{Write(new {Kind="end",UTC=DateTime.UtcNow,Reason=reason,Frames=sequence});writer.Flush();}
    finally{writer.Dispose();writer=null;selectedRoads.Clear();vehicleTypeCache.Clear();tracking.Clear();pathCache.Clear();pathRevisions.Clear();laneCache.Clear();navigationCache.Clear();frameSignals.Clear();included.Clear();laneSet.Clear();clock.Stop();Status="记录已停止："+reason;}
   }
@@ -234,7 +234,7 @@ namespace RoadLaneLock
       if(tracking.Include(e,InArea(c.m_Lane)||InArea(c.m_ChangeLane),now))included.Add(e);
      }
      Vehicles=included.Count;
-     Write(new {Kind="frame",Sequence=++sequence,UTC=DateTime.UtcNow,Count=Vehicles,RecordingMode=RecordingMode,RecordingRoads=recordingRoadIds,ElapsedSeconds=now,OwnsNavigation=runtime.OwnsNavigation,Problem=runtime.Problem,Rules=detail});
+     Write(new {Kind="frame",Sequence=++sequence,UTC=DateTime.UtcNow,Count=Vehicles,RecordingMode=RecordingMode,RecordingRoads=recordingRoadIds,ElapsedSeconds=now,LaneLock=runtime.HookActive,Problem=runtime.Problem,Rules=detail});
      var lanes=laneSet;lanes.Clear();frameSignals.Clear();
      for(int i=0;i<included.Count;i++)
      {

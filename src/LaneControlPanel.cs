@@ -13,7 +13,7 @@ namespace RoadLaneLock
  {
   sealed class RuleRoadRow
   {
-   public int Index,Version,Mask,Detours,Directions,Speed,BannedLanes,Whole;
+   public int Index,Version,Mask,Directions,Speed,BannedLanes,Whole;
    public bool Yellow;
    public string Name,Chome;
    public int SameName,Exits;
@@ -21,7 +21,6 @@ namespace RoadLaneLock
   }
   sealed class RoadTarget {public string Session {get;set;} public int Index {get;set;} public int Version {get;set;} public bool Enable {get;set;}}
   readonly List<Entity> ruleRoadBuffer=new List<Entity>();
-  readonly Dictionary<Entity,int> detoursByRoad=new Dictionary<Entity,int>();
   readonly Dictionary<Entity,(string name,int dirs)> ruleRoadInfo=new Dictionary<Entity,(string,int)>();
   int ruleInfoRevision=-1;
   void InitLaneControl()
@@ -80,7 +79,6 @@ namespace RoadLaneLock
    var executor=runtime.Executor;
    executor.CopyProtectedRoads(ruleRoadBuffer);
    if(ruleInfoRevision!=executor.RuleRevision){ruleRoadInfo.Clear();ruleInfoRevision=executor.RuleRevision;}
-   executor.CountDetoursByRoad(detoursByRoad);
    var rows=new List<RuleRoadRow>();
    // Roads with any 车道规则: lane change (executor) and the others (RoadRules).
    var r=Rules;
@@ -91,12 +89,11 @@ namespace RoadLaneLock
     if(!RoadInspector.IsRoad(EntityManager,road))continue;
     if(!ruleRoadInfo.TryGetValue(road,out var info))
      ruleRoadInfo[road]=info=(RoadName(road),(HasMotorDirection(road,1)?1:0)|(HasMotorDirection(road,2)?2:0));
-    detoursByRoad.TryGetValue(road,out int detours);
     r.Speed.TryGetValue(road,out int speed);
     int banned=0,whole=0;
     if(r.LaneBans.TryGetValue(road,out var map))banned=map.Count;
     for(byte d=1;d<=2;d++)if((r.WholeBan(road,d)&RoadRules.KCar)!=0)whole|=d;
-    rows.Add(new RuleRoadRow{Index=road.Index,Version=road.Version,Name=info.name,Chome=ChomeOf(road),ChomeNo=Chome(road).chome,SameName=SameNameStreets(road),Exits=Count(stats.Exits,road),Mask=executor.DirectionMask(road),Directions=info.dirs,Detours=detours,
+    rows.Add(new RuleRoadRow{Index=road.Index,Version=road.Version,Name=info.name,Chome=ChomeOf(road),ChomeNo=Chome(road).chome,SameName=SameNameStreets(road),Exits=Count(stats.Exits,road),Mask=executor.DirectionMask(road),Directions=info.dirs,
      Speed=speed,Yellow=r.DoubleYellow.Contains(road),BannedLanes=banned,Whole=whole});
    }
    rows.Sort((a,b)=>{int c=string.CompareOrdinal(a.Name??"",b.Name??"");return c!=0?c:a.ChomeNo.CompareTo(b.ChomeNo);});

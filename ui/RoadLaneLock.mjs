@@ -439,7 +439,6 @@ function RuleRoadList({s,tab}){
    tab==='yellow'&&r.Yellow&&h('span',{className:'rll-pill','data-tone':'yellow'},ruleIcon('yellow',13),t('双黄线')),
    tab==='truck'&&r.Whole>0&&h('span',{className:'rll-pill','data-tone':'red'},t('整段禁私家车')),
    tab==='truck'&&r.BannedLanes>0&&!r.Whole&&h('span',{className:'rll-pill','data-tone':'truck'},ruleIcon('truck',13),t('限行 {0} 条',r.BannedLanes)),
-   tab==='lane'&&r.Detours>0&&h('span',{className:'rll-pill','data-tone':'detour'},'绕行 '+r.Detours),
    h('button',{type:'button',className:'rll-iconbtn','aria-label':'定位到 '+(r.Name||'未命名道路'),onClick:own(()=>go(r))},h('svg',{'aria-hidden':true,width:16,height:16,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round'},h('circle',{cx:12,cy:12,r:3}),h('path',{d:'M12 3v3M12 18v3M3 12h3M18 12h3'}))))));
 }
 const transit$=bindValue('RoadLaneLock','transit','[]');
@@ -1458,7 +1457,7 @@ function Panel(){
     h('small',null,e.Reason+' · '+e.Trigger+' · '+e.Ago),
     h('span',{className:'rll-pills'},h('span',{className:'rll-pill','data-tone':'mint'},'直行驶出'),e.Followers>0&&h('span',{className:'rll-pill'},'后车解锁 '+e.Followers)))):[h('p',{key:'none',className:'rll-empty'},'监测路段暂无疏导记录。')]));
   return h(React.Fragment,null,s.Valid&&!s.Picking&&h(MonitorPins,{s,toggle:toggleSelected,preview}),shellView('拥堵疏导',
-   heading('拥堵疏导',h('div',{className:'rll-pills'},s.JamReady===false&&h('span',{className:'rll-pill','data-tone':'amber',title:'在模组设置里打开「新执行器（测试）」'},'需开启新执行器'),js.Total>0&&statPill('改直行 '+fmt(js.Total)+' 次 · 解锁 '+fmt(js.Followers)+' 辆'),h('small',{className:'rll-count'},'已监测 '+(s.MonitorCount||0)+' 段'))),
+   heading('拥堵疏导',h('div',{className:'rll-pills'},s.JamReady===false&&h('span',{className:'rll-pill','data-tone':'amber',title:s.Status||''},t('车道规则已暂停')),js.Total>0&&statPill('改直行 '+fmt(js.Total)+' 次 · 解锁 '+fmt(js.Followers)+' 辆'),h('small',{className:'rll-count'},'已监测 '+(s.MonitorCount||0)+' 段'))),
    card,list,recent,
    fold('图例与说明',
     h('p',null,'头车停满 4 秒（在路口等红灯的时间不算，绿灯后才开始计）、本车道前方空着，并且身后倒灌到上一个路口、排队超过车道容量六成或停满 15 秒，就放弃转弯直行驶出，到下一条路再重新寻路。'),
@@ -1533,13 +1532,13 @@ function Panel(){
  if(s.TransitOpen)return shellView('公共交通信息',h(TransitPanel,{key:s.Session}));
  if(s.JunctionOpen)return h(JunctionPage,{s,shellView,heading,pageFold});
  const idPill=s.VehicleId&&h('span',{className:'rll-pill','data-tone':'mint',title:'车辆 ID（与诊断日志一致）',style:{userSelect:'text'}},'车辆 '+s.VehicleId);
- const laneState=s.ExecutorReady===false?h('span',{className:'rll-pill','data-tone':'amber'},'执行器不可用'):h('span',{className:'rll-pill','data-tone':s.Enabled?'live':''},s.Enabled?'执行中':'待命');
+ const laneState=s.ExecutorReady===false?h('span',{className:'rll-pill','data-tone':'amber',title:s.Status||''},t('已暂停')):h('span',{className:'rll-pill','data-tone':s.Enabled?'live':''},s.Enabled?'执行中':'待命');
  if(s.Picking&&s.SpeedRange)return shellView(t('按路口选一段'),heading(t('车道规则'),laneState),h(RangePanel,{s}));
  if(s.Picking){
-  const roads=s.RuleRoads||[],both=roads.filter(r=>(r.Mask&3)===3).length,detours=s.Detours||0;
+  const roads=s.RuleRoads||[],both=roads.filter(r=>(r.Mask&3)===3).length;
   const ls=s.LaneStats||{};
   // One row of rule counts; the vehicle counts sit small beside the state pill (G36).
-  const headStats=h('div',{className:'rll-headstats'},h('small',null,t('按道驶出 {0}',fmt(ls.Total||0))+' · '),h('small',{'data-tone':detours>0?'amber':''},t('绕行 {0}',detours)),laneState);
+  const headStats=h('div',{className:'rll-headstats'},h('small',null,t('按道驶出 {0}',fmt(ls.Total||0))+' · '),laneState);
   // G45: the rule tabs are the page; each lists its own roads. Rules are switched on the road itself.
   const tab=s.LaneTab||'lane',counts={};for(const [k] of ruleTabNames)counts[k]=roads.filter(ruleHas[k]).length;
   const hints={lane:t('在地图上点一段路，再点路面上每个方向的按钮禁止或恢复变道。'),speed:t('也可以在地图上点一段路单独改限速。'),yellow:t('在地图上点一段双向路，再点路面中间的按钮画双黄线。'),truck:t('在地图上点一段路，再点路面上每条车道的车型按钮禁止或恢复。')};
@@ -1573,12 +1572,12 @@ function Panel(){
   laneTab==='lane'&&!controls.length&&h('p',{style:small},s.Valid?'此处没有可设置的机动车方向。':'原路段已失效，请重新选择。'),
   fold('图例与诊断',
    s.Valid&&s.Description&&h('p',{style:small},'路段 #'+s.Index+' · 节点 #'+s.Description.Start+' → #'+s.Description.End+' · '+s.Description.RealLanes+' 车道'),
-   h('p',{style:small},'走错车道后绕行。市政车辆连续两次寻路失败后，临时使用原版选道。'),
+   h('p',{style:small},t('车辆持续停滞且前方无实际阻挡时，可交还原版寻路；让行或停车标志处等待更久。')),
    s.Valid&&btn('记录此路段及相邻路口',()=>trigger('RoadLaneLock','inspect',JSON.stringify({Session:s.Session,Index:s.Index,Version:s.Version})),'>'),
-   h('p',{style:small},'已设置 '+(s.PendingCount||0)+' 段 · 正在绕行 '+(s.Detours||0)+' 辆'),
+   h('p',{style:small},t('已设置 {0} 段',s.PendingCount||0)),
    s.Status&&h('p',{style:small},s.Status),
-   (s.Enabled||s.PendingCount>0)&&btn('清除全部规则并恢复原版导航',()=>trigger('RoadLaneLock','resetAll',s.Session),'X',{style:{color:C('#b4373f','color'),background:C('#fde4e9','background')}})),
-  s.ExecutorReady===false&&h('p',{style:{...small,color:palette.warning}},s.Status||'执行器当前不可用'));
+   (s.Enabled||s.PendingCount>0)&&btn(t('清除全部禁止变道规则'),()=>trigger('RoadLaneLock','resetAll',s.Session),'X',{style:{color:C('#b4373f','color'),background:C('#fde4e9','background')}})),
+  s.ExecutorReady===false&&h('p',{style:{...small,color:palette.warning}},s.Status||t('车道规则当前已暂停')));
  return h(React.Fragment,null,overlay,dialog);
 }
 export default function register(registry){registry.append('GameTopLeft',Launcher);registry.append('Game',Panel);}

@@ -57,7 +57,6 @@ node tests/palette.test.mjs
 | `core/` | Pure planning logic shared with the checks |
 | `tests/`, `verification/` | UI tests and offline regression checks |
 | `tools/` | Log report, sign painting and translation helpers |
-| `experimental/` | Earlier navigation prototypes kept for reference |
 | `docs/` | Older release notes (0.2.x) |
 
 ---

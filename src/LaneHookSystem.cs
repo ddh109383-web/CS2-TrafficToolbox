@@ -199,6 +199,18 @@ namespace RoadLaneLock
     bool relevant=onProtected;
     for(int i=0;i<nav.Length&&!relevant;i++)relevant=Protected(nav[i].m_Lane);
     var trace=new HookTrace{Vehicle=entity,Lane=current.m_Lane,ChangeLane=current.m_ChangeLane,Relevant=relevant,OnProtected=onProtected,PathState=(ushort)pathOwner.m_State};
+    // A vehicle this mod holds on a fixed exit that goes on emergency duty is handed back to the
+    // game's pathfinding at once. Emergency vehicles are never newly steered (see Plan).
+    if((car.m_Flags&CarFlags.Emergency)!=0&&Held.ContainsKey(entity)&&current.m_ChangeLane==Entity.Null)
+    {
+     current.m_CurvePosition.z=1;
+     current.m_LaneFlags|=VFlags.ClearedForPathfind;
+     current.m_LaneFlags&=~(VFlags.FixedLane|VFlags.EndOfPath|VFlags.GroupTarget|VFlags.TransformTarget);
+     nav.Clear();path.Clear();pathOwner.m_ElementIndex=0;pathOwner.m_State|=PathFlags.Obsolete;
+     trace.Result=HookResult.Handoff;trace.Reason=HookReason.Emergency;
+     Traces.Enqueue(trace);
+     return true;
+    }
     // A vehicle held on a fixed exit (strict hold, jam release, U-turn reroute): once it is on an
     // ordinary road past the one it had to leave, give it back to the game's pathfinding.
     if(!onProtected&&Held.TryGetValue(entity,out var leave)&&current.m_ChangeLane==Entity.Null&&EdgeLanes.HasComponent(current.m_Lane)&&

@@ -59,8 +59,8 @@ state.Recording=false;state.ToolActive=true;click('车道规则');assert.equal(e
 state.ViewingVehicles=false;
 state.ToolActive=true;state.Picking=true;assert.match(text(render()),/车道规则/);assert.match(text(render()),/双黄线/);
 assert.match(text(render()),/这一项还没有设置的路段/);assert.doesNotMatch(text(render()),/选一段路，设置变道/);
-state.RuleRoads=[{Index:40,Version:2,Name:'江心大道',Mask:3,Directions:3,Detours:2,Speed:50},{Index:41,Version:1,Name:'沙洲南路',Mask:1,Directions:3,Detours:0},{Index:42,Version:1,Name:'乔木园街',Mask:0,Directions:3,Detours:0,Yellow:true,BannedLanes:2,Whole:1}];state.SavedCount=2;state.Detours=2;
-{const t=text(render());assert.match(t,/已设禁变道 · 2 段/);assert.match(t,/绕行 2/);assert.match(t,/B 禁变道/);assert.match(t,/沙洲南路/);assert.doesNotMatch(t,/乔木园街/);assert.doesNotMatch(t,/限速 50/);assert.doesNotMatch(t,/可变道/);}
+state.RuleRoads=[{Index:40,Version:2,Name:'江心大道',Mask:3,Directions:3,Speed:50},{Index:41,Version:1,Name:'沙洲南路',Mask:1,Directions:3},{Index:42,Version:1,Name:'乔木园街',Mask:0,Directions:3,Yellow:true,BannedLanes:2,Whole:1}];state.SavedCount=2;
+{const t=text(render());assert.match(t,/已设禁变道 · 2 段/);assert.doesNotMatch(t,/绕行/);assert.match(t,/B 禁变道/);assert.match(t,/沙洲南路/);assert.doesNotMatch(t,/乔木园街/);assert.doesNotMatch(t,/限速 50/);assert.doesNotMatch(t,/可变道/);}
 state.LaneTab='speed';{const t=text(render());assert.match(t,/已设限速 · 1 段/);assert.match(t,/限速 50/);assert.match(t,/点节点选长路段/);assert.doesNotMatch(t,/沙洲南路/);}
 click('点节点选长路段');assert.equal(events.at(-1)[1],'speedRange');
 state.LaneTab='yellow';{const t=text(render());assert.match(t,/已设双黄线 · 1 段/);assert.match(t,/乔木园街/);}
@@ -89,7 +89,7 @@ pose.Second=null;state.Controls=[null,{...state.Controls[1],Visible:false}];asse
 state.PendingCount=3;assert.ok(!buttons(render()).some(b=>/录制/.test(b.props['aria-label']||'')));
 state.ViewingVehicles=false;click('图例与诊断');state.Index=18;state.Version=9;
 click('记录此路段及相邻路口');assert.deepEqual(JSON.parse(events.at(-1)[2]),{Session:'one',Index:18,Version:9});
-state.Enabled=true;click('清除全部规则并恢复原版导航');assert.deepEqual(events.at(-1),['RoadLaneLock','resetAll','one']);
+state.Enabled=true;click('清除全部禁止变道规则');assert.deepEqual(events.at(-1),['RoadLaneLock','resetAll','one']);
 click('选择另一条道路 ›');assert.equal(events.at(-1)[1],'deselectRoad');
 click('关闭');assert.equal(events.at(-1)[1],'cancelPick');assert.notEqual(events.at(-1)[1],'recordVehicles');
 state.Recording=false;state.Valid=false;state.Picking=true;state.PendingCount=2;state.ViewingVehicles=true;
@@ -166,7 +166,7 @@ click('拥堵疏导');assert.equal(events.at(-1)[1],'showMonitor');
 Object.assign(state,{TransitOpen:false,MonitorOpen:true,Picking:false,Valid:true,RoadName:'北门街',Description:{Start:42,End:43},Controls:[{Direction:1,On:true},{Direction:2,On:false}],MonitorMask:2,Heading1:'西行',Heading2:'东行',MonitorCount:1,JamReady:true,
  MonitorRoads:[{Index:state.Index,Version:state.Version,Name:'北门街',Mask:2,Directions:3,Heading1:'西行',Heading2:'东行'}],
  JamEvents:[{Id:'77/1',Road:'北门街',Dir:'东行',Reason:'等掉头',Trigger:'倒灌到路口',Followers:3,Live:true,Ago:'5 秒前'}]});
-assert.match(text(render()),/已监测 1 段/);assert.doesNotMatch(text(render()),/需开启新执行器/);
+assert.match(text(render()),/已监测 1 段/);assert.doesNotMatch(text(render()),/车道规则已暂停/);
 for(const [dir,label,enable] of [[1,'驶向节点 #42',true],[2,'驶向节点 #43',false]]){
  const control=buttons(render()).find(b=>b.props['aria-label']===label);
  assert.equal(control.props.role,'switch');assert.equal(control.props['aria-checked'],!enable);assert.match(text(control),dir===1?/西行/:/东行/);assert.doesNotMatch(text(control),/头车可改直行/);assert.match(control.props.title,dir===1?/未监测/:/监测中/);
@@ -181,7 +181,7 @@ click('北门街');assert.equal(events.at(-1)[1],'focusMonitorRoad');
 {const t=text(render());assert.match(t,/北门街 · 东行/);assert.match(t,/等掉头 · 倒灌到路口/);assert.match(t,/后车解锁 3/);assert.match(t,/直行驶出/);assert.match(t,/车辆 77\/1/);}
 click('查看车辆 77/1');assert.deepEqual(events.at(-1),['RoadLaneLock','focusJamVehicle','77/1']);
 click('选择另一条道路 ›');assert.equal(events.at(-1)[1],'deselectRoad');
-state.JamReady=false;assert.match(text(render()),/需开启新执行器/);state.JamReady=true;
+state.JamReady=false;assert.match(text(render()),/车道规则已暂停/);state.JamReady=true;
 state.JamEvents=[];state.MonitorRoads=[];assert.match(text(render()),/还没有监测路段/);assert.match(text(render()),/监测路段暂无疏导记录/);
 console.log('PASS: jam relief page (monitored roads, direction switches, recent releases)');
 // Parking module regression: state, independent command, stale map anchors, accessibility.
