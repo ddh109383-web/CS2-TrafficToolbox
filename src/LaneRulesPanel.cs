@@ -16,6 +16,9 @@ namespace RoadLaneLock
   static readonly string[] laneTabs={"lane","speed","yellow","truck"};
   string laneNotice;float laneNoticeUntil;
   string laneTab="lane";
+  ValueBinding<string> themeBinding;
+  // Keeps the panel in step when the setting is changed on the options screen.
+  void SyncTheme(){if(themeBinding!=null&&themeBinding.value!=UiTheme.Name)themeBinding.Update(UiTheme.Name);}
   bool junctionOpen;
   RoadRules rules;
   RoadRules Rules=>rules??=World.GetOrCreateSystemManaged<RoadRules>();
@@ -40,6 +43,9 @@ namespace RoadLaneLock
 
   void InitLaneRules()
   {
+   // G56: colour scheme, shared with the setting; the panel header switch changes it on the spot.
+   AddBinding(themeBinding=new ValueBinding<string>("RoadLaneLock","theme",UiTheme.Name));
+   AddBinding(new TriggerBinding<string>("RoadLaneLock","setTheme",name=>{if(Mod.Settings==null)return;Mod.Settings.VanillaTheme=name=="vanilla";Mod.Settings.ApplyAndSave();themeBinding.Update(UiTheme.Name);}));
    AddBinding(new TriggerBinding<string>("RoadLaneLock","laneTab",tab=>{if(Array.IndexOf(laneTabs,tab)>=0){laneTab=tab;Publish();}}));
    AddBinding(new TriggerBinding<string>("RoadLaneLock","setSpeed",json=>{
     if(!ReadChange(json,out var c,out var road))return;
@@ -184,7 +190,7 @@ namespace RoadLaneLock
   {
    var buffer=World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>().GetBuffer(out var writer);
    writer.Complete();
-   var blue=new UnityEngine.Color32(154,127,230,225);
+   var blue=UiTheme.Accent((byte)225);
    foreach(var road in RangeRoads())
     if(EntityManager.HasComponent<EdgeGeometry>(road))
     {
@@ -378,7 +384,7 @@ namespace RoadLaneLock
     buffer.DrawCircle(color,new UnityEngine.Color32(color.r,color.g,color.b,30),1.1f,0,new float2(0,1),EntityManager.GetComponentData<Node>(node).m_Position,size);
    }
    Ring(picker.HoveredNode,new UnityEngine.Color32(255,255,255,150),26f);
-   Ring(picker.SelectedNode,new UnityEngine.Color32(154,127,230,240),28f);
+   Ring(picker.SelectedNode,UiTheme.Accent((byte)240),28f);
   }
 
   // Map layer of the rule being edited on the 车道规则 page (the lane-change white lines are drawn elsewhere).

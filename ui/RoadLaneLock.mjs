@@ -49,8 +49,35 @@ function h(type,props,...children){
 const tr=(s,...a)=>t(s,...a);
 function readState(){readStrings();try{return JSON.parse(useValue(state$))||{};}catch{return {};}}
 const pose$=bindValue('RoadLaneLock','pose','{}');
+// G56: two colour schemes. CSS above is the candy scheme; the vanilla one is derived from it at load
+// (rules re-issued under .rll-theme-vanilla with each colour swapped), and inline colours go through C().
+const themeCommon={"fdfcff":"2c3846","e6e1f7":"232d39","8a6fd8":"3a4654","7f63d4":"1a222c","f6f2fd":"34414f","efe9fb":"3a4756","efe8fb":"3a4756","e7e0f7":"3e4c5c","ece5fc":"1f4a63","fdeef2":"34414f","fbe4eb":"3a4756","f6dbe3":"3a4654","e3dcf5":"3a4654","ddd5f3":"3a4654","d2c7f0":"46566a","c9bdf0":"46566a","d6cdf2":"46566a","2e2550":"e4eaf0","4b4170":"c9d3dc","6c6290":"9fb0c0","8a80ad":"8293a4","3a2e5c":"e4eaf0","7a5fd6":"8fd0f5","6b4fd0":"6fc0ee","9a86d6":"8fd0f5","5b3fc0":"8fd0f5","4b33b0":"8fd0f5","fddcc6":"4a3527","7a3c12":"f5c9a8","e8925a":"d98a55","fdf0b8":"463f22","6e520a":"f0dd8c","d9b52e":"c9a93a","e6f2c6":"38441f","46600f":"cfe39a","cdeedb":"1f4434","1d5f3e":"9fdcbc","f7a1a6":"5a2f36","6e1a24":"f5b3b8","fbd38f":"4f3d1c","6a3a06":"f2cf86","f6dc74":"463f22","5e4606":"f0dd8c","cfe39a":"38441f","3d540c":"cfe39a","a8dfc0":"1f4434","174f33":"9fdcbc","bfe0f7":"1f4a63","174a72":"8fd0f5","fde4e9":"4a2c33","fff3d6":"463f22","f0c77a":"8a6d3f","f0a0a8":"8c4c46","b4373f":"f5a3a3","7a5208":"f1be72","c98512":"f1be72","2fa57a":"79deb7","d9534a":"fa7d70","d97a2b":"f1a45f"};
+const themeText={"ffffff":"0f2533","9a7fe6":"a8dcf8"},themeFill={"ffffff":"34414f","9a7fe6":"232d39"};
+const themeRgba=[["rgba(122,95,214,","rgba(143,208,245,"],["rgba(253,252,255,.97)","rgba(35,45,57,.97)"],["rgba(236,229,252,.97)","rgba(31,74,99,.97)"],["rgba(46,37,80,.55)","rgba(10,14,20,.6)"],["rgba(253,252,255,0.98)","rgba(35,45,57,0.98)"],["rgba(30,20,60,.55)","rgba(0,0,0,.6)"],["rgba(255,255,255,.22)","rgba(255,255,255,.08)"]];
+let uiTheme='candy';
+function vanillaHex(hex,prop){const k=hex.slice(1).toLowerCase();const t=(prop==='color'?themeText:themeFill)[k]||themeCommon[k];return t?'#'+t:hex;}
+function vanillaValue(v,prop){for(const [a,b] of themeRgba)v=v.split(a).join(b);return v.replace(/#[0-9a-fA-F]{6}\b/g,x=>vanillaHex(x,prop));}
+const C=(hex,prop)=>uiTheme==='vanilla'?vanillaHex(hex,prop==='color'||prop==='ink'?'color':prop):hex;
+function vanillaCss(css){
+ const out=[];
+ for(const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+  const sel=m[1].trim();if(!sel||/[@%]|^(from|to)$/.test(sel))continue;
+  const decls=m[2].split(';').map(d=>{const i=d.indexOf(':');if(i<0)return null;const p=d.slice(0,i).trim(),v=d.slice(i+1);const nv=vanillaValue(v,p);return nv!==v?p+':'+nv:null;}).filter(Boolean);
+  if(decls.length)out.push(sel.split(',').map(x=>'.rll-theme-vanilla '+x.trim()).join(',')+'{'+decls.join(';')+'}');
+ }
+ return out.join('\n');
+}
+const theme$=bindValue('RoadLaneLock','theme','candy');
+let inkC='#3a2e5c',holeC='#ffffff';
+function useTheme(){
+ const t=useValue(theme$)||'candy';
+ if(uiTheme!==t){uiTheme=t;inkC=t==='vanilla'?'#e4eaf0':C('#3a2e5c');holeC=t==='vanilla'?'#2c3846':C('#ffffff');}
+ if(typeof document!=='undefined'&&document.documentElement)document.documentElement.classList.toggle('rll-theme-vanilla',t==='vanilla');
+ return t;
+}
+
 // G54: lavender frame, white page, violet for what is chosen; each lane rule has its own candy colour.
-const palette={panel:'#fdfcff',ink:'#2E2550',secondary:'#6C6290',selected:'#7A5FD6',warning:'#C98512'};
+const palette={get panel(){return C('#fdfcff')},get ink(){return C('#2e2550','color')},get secondary(){return C('#6c6290','color')},get selected(){return C('#7a5fd6','color')},get warning(){return C('#c98512','color')}};
 const railStyles=`
 .rll-rail{position:relative;display:flex;flex-direction:column;width:46rem;flex-shrink:0}
 .rll-rail-gap{flex:1;min-height:16rem}
@@ -63,7 +90,8 @@ const railStyles=`
 .rll-module img{opacity:.75;transition:transform 110ms ease-out,opacity 110ms ease-out;}
 .rll-module[aria-pressed="true"]{background:transparent;}
 .rll-module[aria-pressed="true"] img{opacity:1;}
-.rll-module[aria-pressed="false"]:hover,.rll-module[aria-pressed="false"]:focus-visible{background:#fdfcff;}
+.rll-module[aria-pressed="false"]:hover,.rll-module[aria-pressed="false"]:focus-visible{background:rgba(255,255,255,.22);}
+.rll-module:active{background:transparent!important;}
 .rll-module:hover img,.rll-module:focus-visible img{transform:translateY(-2rem);opacity:1;}
 .rll-module:active img{transform:translateY(0);}
 .rll-record-light{position:absolute;top:12rem;right:9rem;width:5rem;height:5rem;background:#ff665e;border-radius:50%;pointer-events:none;}
@@ -97,7 +125,7 @@ const panelStyles=`
 .rll-tr>span,.rll-tr>div{width:10%;flex-shrink:0}.rll-tr>:first-child{width:41%;text-align:left}.rll-tr>:nth-child(4){width:29%}.rll-tr>:last-child{margin-left:auto}
 .rll-sort{width:100%;display:flex;justify-content:center;align-items:center;padding:5rem 0;background:transparent;border:0;font-size:12rem;color:inherit!important}.rll-sort svg{width:10rem;height:10rem;flex-shrink:0}.rll-colnames [aria-sort=ascending],.rll-colnames [aria-sort=descending],.rll-sort:hover{color:#7a5fd6!important}.rll-colnames{color:#6c6290;font-size:12rem}.rll-line{margin-top:6rem;padding:0 6rem;border:1rem solid #e3dcf5;border-top-color:#d2c7f0;border-radius:12rem;background:#f6f2fd}.rll-line:hover{background:#efe8fb}.rll-line[data-open="1"]{border-color:#c9bdf0;border-top-color:#7a5fd6}
 .rll-swatch{width:12rem;height:22rem;flex-shrink:0;padding:0;border-radius:4rem;border:1rem solid #868d95;margin-right:7rem}
-.rll-line-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:4rem 0}.rll-eye{padding:5rem;color:#bac1c8}
+.rll-line-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:4rem 0}.rll-eye{padding:5rem;color:#8a80ad}
 .rll-rate{font-size:13rem;justify-content:center}.rll-rate span{width:36rem;text-align:right;margin-right:6rem}.rll-rate svg{width:22rem;height:22rem;flex-shrink:0}.rll-rate i{display:flex;flex:1;height:5rem;border-radius:4rem;background:#c9bdf0;overflow:hidden}.rll-rate b{height:100%;background:#2fa57a;transition:width 230ms ease}
 .rll-track{display:flex;align-items:center;justify-content:flex-start;width:34rem;height:20rem;padding:3rem;box-sizing:border-box;border-radius:10rem;background:#c9bdf0;transition:background-color 150ms ease}.rll-track[data-on="1"]{justify-content:flex-end;background:#7a5fd6}.rll-track>span{width:14rem;height:14rem;border-radius:7rem;background:#fff}.rll-track[data-on="1"]>span{background:#ece5fc}
 .rll-card{transition:border-color 150ms ease,background-color 150ms ease}
@@ -173,8 +201,22 @@ const panelStyles=`
 .rll-ruletabs button[data-kind=yellow]{background:#e6f2c6!important;color:#46600f!important}.rll-ruletabs button[data-kind=yellow][aria-selected=true]{border-color:#93b83a!important}
 .rll-ruletabs button[data-kind=truck]{background:#cdeedb!important;color:#1d5f3e!important}.rll-ruletabs button[data-kind=truck][aria-selected=true]{border-color:#4fae7c!important}
 .rll-rulecard{background:#fdeef2!important;border-color:#f6dbe3!important}.rll-rulecard:hover{background:#fbe4eb!important}
-.rll-pill[data-tone="mint"]{border-color:#f7a1a6!important;background:#f7a1a6!important;color:#6e1a24!important}
-.rll-pill[data-tone="amber"]{border-color:#fbd38f!important;background:#fbd38f!important;color:#6a3a06!important}
+.rll-pill[data-tone="mint"]{border-color:#c9bdf0!important;background:#ece5fc!important;color:#4b33b0!important}
+.rll-pill[data-tone="amber"]{border-color:#f0c77a!important;background:#fff3d6!important;color:#7a5208!important}
+.rll-pill[data-tone="lane"]{border-color:#f7a1a6!important;background:#f7a1a6!important;color:#6e1a24!important}
+.rll-pill[data-tone="speed"]{border-color:#f6dc74!important;background:#f6dc74!important;color:#5e4606!important}
+.rll-pill[data-tone="yellow"]{border-color:#cfe39a!important;background:#cfe39a!important;color:#3d540c!important}
+.rll-pill[data-tone="truck"]{border-color:#a8dfc0!important;background:#a8dfc0!important;color:#174f33!important}
+.rll-pill[data-tone="detour"]{border-color:#fbd38f!important;background:#fbd38f!important;color:#6a3a06!important}
+.rll-pill[data-tone="live"]{border-color:#bfe0f7!important;background:#bfe0f7!important;color:#174a72!important}
+.rll-pill>svg{margin-right:3rem;vertical-align:-2rem}
+.rll-pill{display:inline-flex;align-items:center}.rll-pill>.rll-mini{margin:0 3rem 0 0;border-width:1.5rem}
+.rll-ruletabs .rll-mini{margin:0 4rem 0 0;border-width:1.5rem}
+.rll-rulehero .rll-hero-text strong{font-size:17rem}.rll-rulehero .rll-desc{line-height:1.5}
+.rll-ruletabs button[data-kind=lane][aria-selected=true]{color:#7a3c12!important}.rll-ruletabs button[data-kind=speed][aria-selected=true]{color:#6e520a!important}
+.rll-ruletabs button[data-kind=yellow][aria-selected=true]{color:#46600f!important}.rll-ruletabs button[data-kind=truck][aria-selected=true]{color:#1d5f3e!important}
+.rll-ruletabs button>svg{margin-right:4rem;flex-shrink:0}.rll-ruletabs button{display:flex;align-items:center;justify-content:center}
+.rll-iconbtn{color:#7a5fd6!important}
 .rll-rowstat{color:#9a86d6!important;font-weight:600}
 .rll-rulepin,.rll-monpin,.rll-kindbtn,.rll-badge2{box-shadow:0 2rem 8rem rgba(30,20,60,.55)}
 .rll-rulepin{border-color:#9a86d6!important;background:#fdfcff!important;color:#2e2550!important}
@@ -182,7 +224,7 @@ const panelStyles=`
 .rll-rulepin:active{transform:translate(-50%,-50%) scale(.97)}
 .rll-monpin:active{transform:translate(-50%,-50%) scale(.97)}.rll-monpin span{margin-left:4px}.rll-monpin[data-on="1"]{border-color:#7a5fd6;background:rgba(236,229,252,.97);color:#7a5fd6}
 .rll-dircaps{display:flex;margin:8rem -4rem 0}
-.rll-dircap{flex:1;min-width:0;display:flex;align-items:center;margin:0 4rem;padding:6rem 10rem 6rem 6rem;box-sizing:border-box;border:1rem solid #ddd5f3;border-radius:999rem;background:#232b33;text-align:left;cursor:pointer;transition:background-color 250ms,border-color 250ms,transform 120ms}
+.rll-dircap{flex:1;min-width:0;display:flex;align-items:center;margin:0 4rem;padding:6rem 10rem 6rem 6rem;box-sizing:border-box;border:1rem solid #ddd5f3;border-radius:999rem;background:#f6f2fd;text-align:left;cursor:pointer;transition:background-color 250ms,border-color 250ms,transform 120ms}
 .rll-dircap:hover{border-color:#c9bdf0}.rll-dircap:active{transform:scale(.97)}
 .rll-dircap[data-on="1"]{background:#ece5fc;border-color:#7a5fd6}.rll-dircap[data-focus="1"]{border-color:#7a5fd6}
 .rll-dircap-ic{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:40rem;height:40rem;border-radius:50%;background:#f6f2fd;transition:background-color 250ms}
@@ -195,18 +237,18 @@ const panelStyles=`
 .rll-ruletabs button[aria-selected=true]{background:#7a5fd6;color:#ffffff!important;font-weight:600}
 .rll-ruletabs button[data-active="1"]:after{content:'';position:absolute;top:5rem;right:8rem;width:5rem;height:5rem;border-radius:50%;background:#7a5fd6}
 .rll-ruletabs button[aria-selected=true][data-active="1"]:after{background:#2e2550}
-.rll-seg2{display:flex;flex-wrap:wrap;margin:6rem -3rem}.rll-seg2 button{margin:3rem;padding:6rem 12rem;border:1rem solid #ddd5f3;border-radius:999rem;background:#232b33;font-size:13rem}
+.rll-seg2{display:flex;flex-wrap:wrap;margin:6rem -3rem}.rll-seg2 button{margin:3rem;padding:6rem 12rem;border:1rem solid #ddd5f3;border-radius:999rem;background:#f6f2fd;font-size:13rem}
 .rll-seg2 button[aria-pressed=true]{background:#ece5fc;border-color:#7a5fd6;color:#2e2550!important}
 .rll-note{display:block;margin:6rem 2rem;font-size:12rem;color:#6c6290!important}
-.rll-lanebox{flex:1;min-width:0;margin:0 4rem;padding:8rem 10rem;border:1rem solid #ddd5f3;border-radius:16rem;background:#232b33}
+.rll-lanebox{flex:1;min-width:0;margin:0 4rem;padding:8rem 10rem;border:1rem solid #ddd5f3;border-radius:16rem;background:#f6f2fd}
 .rll-lanebox strong{display:block;font-size:13rem;margin-bottom:6rem}
 .rll-lanecells{display:flex}.rll-lanecells button{flex:1;min-width:0;margin:0 2rem;padding:6rem 0;border:1rem solid #ddd5f3;border-radius:8rem;background:#f6f2fd;font-size:12rem}
-.rll-lanecells button[aria-pressed=true]{background:#4a2a28;border-color:#e5534b;color:#f6c3bf!important}
+.rll-lanecells button[aria-pressed=true]{background:#fde4e9;border-color:#e5534b;color:#f6c3bf!important}
 .rll-badges{position:fixed;display:flex;transform:translate(-50%,-100%);pointer-events:auto}
 .rll-badge2{display:flex;align-items:center;justify-content:center;width:28rem;height:28rem;margin:0 3rem;padding:0;border:2rem solid #c9bdf0;border-radius:50%;background:#ffffff;font-size:11rem;font-weight:700;color:#2e2550!important;cursor:pointer}
 .rll-badge2[data-kind=speed]{border-color:#e5534b;background:#f4f4f0;color:#ffffff!important}
 .rll-rulepin{position:fixed;display:flex;align-items:center;padding:5rem 10rem 5rem 5rem;transform:translate(-50%,-50%);border:2rem solid #ddd5f3;border-radius:999rem;background:#ffffff;pointer-events:auto;font-size:12rem}
-.rll-rulecard[data-go="1"]{cursor:pointer}.rll-rulecard[data-go="1"]:hover{border-color:#6b4fd0;background:#2f363d}
+.rll-rulecard[data-go="1"]{cursor:pointer}.rll-rulecard[data-go="1"]:hover{border-color:#6b4fd0;background:#efe8fb}
 .rll-rulepin[data-on="1"]{border-color:#7a5fd6;background:#ece5fc}.rll-rulepin>span{margin-left:6rem}
 .rll-kindrow{position:fixed;display:flex;transform:translate(-50%,-50%);padding:2rem;border-radius:999rem;background:rgba(46,37,80,.55);pointer-events:auto}
 .rll-kindbtn{display:flex;align-items:center;justify-content:center;width:32rem;height:32rem;margin:0 1rem;padding:0;border:1.5rem solid #c9bdf0;border-radius:50%;background:#ffffff}
@@ -221,11 +263,11 @@ const panelStyles=`
 .rll-speed-row{display:flex;align-items:center}
 .rll-speed-step{width:24rem;height:24rem;padding:0;border:1rem solid #4a5057;border-radius:50%;background:#ffffff;color:#2e2550;font-size:15rem;line-height:20rem}
 .rll-speed-track{position:relative;flex:1;height:22rem;margin:0 10rem;cursor:pointer}
-.rll-speed-rail{position:absolute;left:0;right:0;top:8rem;height:6rem;border-radius:3rem;background:#464c52}
+.rll-speed-rail{position:absolute;left:0;right:0;top:8rem;height:6rem;border-radius:3rem;background:#e3dcf5}
 .rll-speed-fill{position:absolute;left:0;top:8rem;height:6rem;border-radius:3rem;background:#6b4fd0}
 .rll-speed-home{position:absolute;top:3rem;width:2rem;height:16rem;margin-left:-1rem;background:#f2d48a}.rll-speed-ticks>span[data-home="1"]{color:#f2d48a}.rll-speed-head strong[data-home="1"]{color:#f2d48a}
-.rll-tip{position:fixed;transform:translate(-50%,-100%);padding:4rem 9rem;border:1rem solid #6b4fd0;border-radius:8rem;background:#0f1216;color:#e6ece9;font-size:12rem;white-space:nowrap;pointer-events:none;z-index:5}
-.rll-wholeline{margin:4rem 0;padding:6rem 10rem;border:1rem solid #b98a3e;border-radius:10rem;background:#3a3222;color:#f2d48a;font-size:12rem}
+.rll-tip{position:fixed;transform:translate(-50%,-100%);padding:4rem 9rem;border:1rem solid #6b4fd0;border-radius:8rem;background:#ffffff;color:#2e2550;font-size:12rem;white-space:nowrap;pointer-events:none;z-index:5}
+.rll-wholeline{margin:4rem 0;padding:6rem 10rem;border:1rem solid #b98a3e;border-radius:10rem;background:#fff3d6;color:#f2d48a;font-size:12rem}
 .rll-modhero .rll-pills{flex-wrap:nowrap;overflow:hidden}.rll-modhero .rll-pill{flex-shrink:0}
 .rll-speed-knob{position:absolute;top:1rem;width:20rem;height:20rem;margin-left:-10rem;border-radius:50%;background:#7a5fd6}
 .rll-speed-ticks{position:relative;height:16rem;margin:4rem 34rem 0}.rll-speed-ticks>span{position:absolute;transform:translateX(-50%);font-size:11rem;color:#8a919a;white-space:nowrap}
@@ -284,8 +326,8 @@ function RoadPins({state,controls,selected,toggle,hover}){
 }
 function directionButton(c,selected,toggle,pin,angle,hover){
  const active=selected===c.Direction;
- const style={display:'flex',alignItems:'center',justifyContent:pin?'center':'space-between',fontFamily:'var(--fontFamily)',color:palette.ink,background:'#f6f2fd',border:'1px solid '+(active?palette.selected:'#c9bdf0'),borderRadius:'8rem',cursor:'pointer',pointerEvents:'auto',boxSizing:'border-box'};
- if(pin)Object.assign(style,{position:'absolute',left:(pin.x-pinSize/2)+'px',top:(pin.y-pinSize/2)+'px',width:pinSize+'px',height:pinSize+'px',padding:0,borderRadius:'13px',background:'rgba(253,252,255,0.98)',border:'2px solid '+(active?palette.selected:'#c9bdf0'),boxShadow:'0 2px 6px rgba(0,0,0,0.72)'});
+ const style={display:'flex',alignItems:'center',justifyContent:pin?'center':'space-between',fontFamily:'var(--fontFamily)',color:palette.ink,background:C('#f6f2fd','background'),border:'1px solid '+(active?palette.selected:C('#c9bdf0','selected')),borderRadius:'8rem',cursor:'pointer',pointerEvents:'auto',boxSizing:'border-box'};
+ if(pin)Object.assign(style,{position:'absolute',left:(pin.x-pinSize/2)+'px',top:(pin.y-pinSize/2)+'px',width:pinSize+'px',height:pinSize+'px',padding:0,borderRadius:'13px',background:'rgba(253,252,255,0.98)',border:'2px solid '+(active?palette.selected:C('#c9bdf0','selected')),boxShadow:'0 2px 6px rgba(0,0,0,0.72)'});
  else Object.assign(style,{flex:1,minWidth:0,flexDirection:'column',padding:'9rem',margin:'2rem'});
  const symbol=roadIcon('lane',c.On,pin?.angle??angle??0,pin?34:34,active?palette.selected:palette.ink);
  return h('button',{key:c.Direction,type:'button',className:'rll-direction',title:c.On?'禁止变道':'可变道',onMouseEnter:()=>{if(pin)holdPin('lane'+c.Direction,pin.x,pin.y);hover?.(c.Direction);},onMouseLeave:()=>{if(pin)releasePin('lane'+c.Direction);hover?.(0);},onFocus:()=>hover?.(c.Direction),onBlur:()=>hover?.(0),role:'switch','aria-checked':c.On,'aria-label':(pin?'路面方向 ':'切换方向 ')+c.Direction,onMouseDown:e=>e.stopPropagation(),onClick:e=>{e?.stopPropagation();toggle(c);},style},
@@ -313,7 +355,7 @@ export function directionOrder(pose,valid,dirs){
 function DirCapsule({c,kind,on,focus,title,status,tip,angle,label,onToggle,onHover}){
  return h('button',{key:c.Direction,type:'button',className:'rll-dircap','data-on':on?'1':'0','data-focus':focus?'1':'0',title:tip||status,role:'switch','aria-checked':on,'aria-label':label,
   onMouseEnter:()=>onHover?.(c.Direction),onMouseLeave:()=>onHover?.(0),onFocus:()=>onHover?.(c.Direction),onBlur:()=>onHover?.(0),onMouseDown:e=>e.stopPropagation(),onClick:e=>{e?.stopPropagation();onToggle(c);}},
-  h('span',{className:'rll-dircap-ic'},roadIcon(kind,on,angle,26,on?'#2e2550':palette.ink)),
+  h('span',{className:'rll-dircap-ic'},roadIcon(kind,on,angle,26,on?C('#2e2550'):palette.ink)),
   h('span',{className:'rll-dircap-tx'},h('strong',null,title),status?h('small',null,status):null),
   h('span',{'aria-hidden':true,className:'rll-track','data-on':on?'1':'0'},h('span',null)));
 }
@@ -378,6 +420,7 @@ const rowGo=go=>({onClick:go,'data-go':'1'});
 const own=fn=>e=>{e?.stopPropagation();fn();};
 // Rule list on the lane-control home page; clicking a row jumps to that road.
 // G45: each rule tab lists only its own roads, folded under one header; a row jumps to the road.
+const ruleHeroTitle={lane:'禁止变道',speed:'限速',yellow:'双黄线',truck:'限行'};
 const ruleHas={lane:r=>r.Mask>0,speed:r=>r.Speed>0,yellow:r=>!!r.Yellow,truck:r=>r.BannedLanes>0||r.Whole>0};
 const ruleListName={lane:'已设禁变道',speed:'已设限速',yellow:'已设双黄线',truck:'已设限行'};
 const nodeIcon=()=>h('svg',{'aria-hidden':true,width:18,height:18,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round'},h('circle',{cx:5,cy:18,r:2.5}),h('circle',{cx:19,cy:6,r:2.5}),h('path',{d:'M7 16.5C11 15 10 9 17 7.5'}));
@@ -391,12 +434,12 @@ function RuleRoadList({s,tab}){
   ...(open?roads:[]).map(r=>h('div',{key:r.Index+'/'+r.Version,className:'rll-rulecard',...rowGo(()=>go(r))},
    nameCell(r,h('button',{type:'button',className:'rll-rulename',title:'定位到 '+(r.Name||'未命名道路'),onClick:own(()=>go(r))},r.Name||'未命名道路')),
    tab==='lane'&&r.Exits>0&&h('small',{className:'rll-rowstat',title:'按道驶出（本次进游戏起）'},(r.Exits||0).toLocaleString()+' 辆'),
-   ...[1,2].filter(d=>tab==='lane'&&r.Mask&d).map(d=>h('span',{key:d,className:'rll-pill','data-tone':'mint'},(d===1?'A ':'B ')+'禁变道')),
-   tab==='speed'&&r.Speed>0&&h('span',{className:'rll-pill','data-tone':'mint'},t('限速 {0}',r.Speed)),
-   tab==='yellow'&&r.Yellow&&h('span',{className:'rll-pill','data-tone':'amber'},t('双黄线')),
+   ...[1,2].filter(d=>tab==='lane'&&r.Mask&d).map(d=>h('span',{key:d,className:'rll-pill','data-tone':'lane'},ruleIcon('lane',13),(d===1?'A ':'B ')+'禁变道')),
+   tab==='speed'&&r.Speed>0&&h('span',{className:'rll-pill','data-tone':'speed'},ruleIcon('speed',13),t('限速 {0}',r.Speed)),
+   tab==='yellow'&&r.Yellow&&h('span',{className:'rll-pill','data-tone':'yellow'},ruleIcon('yellow',13),t('双黄线')),
    tab==='truck'&&r.Whole>0&&h('span',{className:'rll-pill','data-tone':'red'},t('整段禁私家车')),
-   tab==='truck'&&r.BannedLanes>0&&!r.Whole&&h('span',{className:'rll-pill','data-tone':'mint'},t('限行 {0} 条',r.BannedLanes)),
-   tab==='lane'&&r.Detours>0&&h('span',{className:'rll-pill','data-tone':'amber'},'绕行 '+r.Detours),
+   tab==='truck'&&r.BannedLanes>0&&!r.Whole&&h('span',{className:'rll-pill','data-tone':'truck'},ruleIcon('truck',13),t('限行 {0} 条',r.BannedLanes)),
+   tab==='lane'&&r.Detours>0&&h('span',{className:'rll-pill','data-tone':'detour'},'绕行 '+r.Detours),
    h('button',{type:'button',className:'rll-iconbtn','aria-label':'定位到 '+(r.Name||'未命名道路'),onClick:own(()=>go(r))},h('svg',{'aria-hidden':true,width:16,height:16,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round'},h('circle',{cx:12,cy:12,r:3}),h('path',{d:'M12 3v3M12 18v3M3 12h3M18 12h3'}))))));
 }
 const transit$=bindValue('RoadLaneLock','transit','[]');
@@ -408,14 +451,15 @@ const transitStyles=`
 .rll-name{padding-right:4rem;box-sizing:border-box}
 .rll-badge{flex-shrink:0;display:flex;align-items:center;justify-content:center;min-width:28rem;height:20rem;padding:0 4rem;box-sizing:border-box;margin-right:7rem;border-radius:999rem;font-size:11rem;font-weight:700}
 .rll-flag,.rll-issue b{flex-shrink:0;padding:0 6rem;font-size:10rem;line-height:16rem;font-weight:600;border-radius:999rem;color:#c98512;border:1rem solid #f0c77a;background:#fff3d6}
-.rll-flag{margin-left:5rem}.rll-flag[data-level="2"],.rll-issue[data-level="2"] b{color:#b4373f;border-color:#f0a0a8;background:#fde4e9}
+.rll-flag{margin-left:5rem}
+.rll-flagdot{flex-shrink:0;width:8rem;height:8rem;margin:0 2rem 0 6rem;border-radius:50%;background:#c98512}.rll-flagdot[data-level="2"]{background:#d9534a}.rll-flag[data-level="2"],.rll-issue[data-level="2"] b{color:#b4373f;border-color:#f0a0a8;background:#fde4e9}
 .rll-gear,.rll-tr>.rll-eye{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:34rem;height:34rem;padding:0;box-sizing:border-box;border:1rem solid #e3dcf5;border-radius:999rem;background:#ffffff;color:#4b4170!important;transition:background-color 160ms,border-color 160ms,color 160ms}
-.rll-gear{margin-left:6rem}.rll-name>.rll-line-name{flex:1 1 0;min-width:0;text-overflow:clip}.rll-name>.rll-pill,.rll-name>.rll-flag,.rll-name>.rll-badge{flex-shrink:0}.rll-marq{display:inline-block;white-space:nowrap;transition-property:transform;transition-timing-function:linear}.rll-gear:hover,.rll-tr>.rll-eye:hover{border-color:#7a5fd6;color:#7a5fd6!important}.rll-gear[aria-expanded=true]{background:#2e4560;border-color:#7a5fd6;color:#7a5fd6!important}
-.rll-line>.rll-tr{cursor:pointer}.rll-line>.rll-tr:hover{background:#2a3037}.rll-line-name{cursor:pointer}
+.rll-gear{margin-left:6rem}.rll-name>.rll-line-name{flex:1 1 0;min-width:0;text-overflow:clip}.rll-name>.rll-pill,.rll-name>.rll-flag,.rll-name>.rll-badge{flex-shrink:0}.rll-marq{display:inline-block;white-space:nowrap;transition-property:transform;transition-timing-function:linear}.rll-gear:hover,.rll-tr>.rll-eye:hover{border-color:#7a5fd6;color:#7a5fd6!important}.rll-gear[aria-expanded=true]{background:#ece5fc;border-color:#7a5fd6;color:#7a5fd6!important}
+.rll-line>.rll-tr{cursor:pointer}.rll-line>.rll-tr:hover{background:#efe8fb}.rll-line-name{cursor:pointer}
 .rll-seg{display:flex;border:1rem solid #ddd5f3;border-radius:999rem;overflow:hidden}.rll-seg button{flex:1;height:28rem;padding:0;border:0;border-radius:0;background:transparent;font-size:13rem;color:#4b4170!important;transition:background-color 160ms,color 160ms}
 .rll-seg button+button{border-left:1rem solid #ddd5f3}.rll-seg button[aria-pressed=true]{background:#7a5fd6;color:#ffffff!important}
 .rll-models{display:flex;flex-wrap:wrap;margin:0 -3rem}.rll-model{display:flex;align-items:center;margin:3rem;padding:3rem 10rem 3rem 3rem;border:1rem solid #ddd5f3;border-radius:999rem;background:#f6f2fd;font-size:12rem;transition:border-color 160ms,background-color 160ms}
-.rll-model img{width:30rem;height:22rem;margin-right:6rem;border-radius:999rem;background:#e6e1f7}.rll-model[aria-pressed=true]{border-color:#7a5fd6;background:#293a52}.rll-model:hover{border-color:#9a7fe6}
+.rll-model img{width:30rem;height:22rem;margin-right:6rem;border-radius:999rem;background:#e6e1f7}.rll-model[aria-pressed=true]{border-color:#7a5fd6;background:#ece5fc}.rll-model:hover{border-color:#9a7fe6}
 .rll-set-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12rem;padding-top:10rem;border-top:1rem solid #ddd5f3}
 .rll-link{padding:0;border:0;background:transparent;font-size:12rem;color:#6c6290!important;cursor:pointer}.rll-link:hover{color:#7a5fd6!important}
 .rll-del{height:28rem;padding:0 14rem;border:1rem solid #f0a0a8;border-radius:999rem;background:transparent;font-size:12rem;color:#b4373f!important;transition:background-color 160ms,color 160ms}
@@ -438,7 +482,7 @@ const transitStyles=`
 .rll-chip:hover,.rll-dot-chip:hover{border-color:#9a7fe6}.rll-chip[aria-pressed=true]{border-color:#7a5fd6}
 .rll-dot-chip{width:24rem;height:24rem;margin:3rem;padding:0;border:2rem solid #f6f2fd;border-radius:50%}.rll-dot-chip[aria-pressed=true]{border-color:#2e2550}
 .rll-countries{display:flex;flex-wrap:wrap;margin:0 -3rem}.rll-country{margin:3rem;padding:3rem 11rem;border:1rem solid #ddd5f3;border-radius:999rem;background:#f6f2fd;font-size:12rem}.rll-country:hover{border-color:#9a7fe6}.rll-country[aria-selected=true]{background:#7a5fd6;border-color:#7a5fd6;color:#ffffff!important}
-.rll-cities{margin-top:4rem;padding:4rem 8rem 8rem;border:1rem solid #e3dcf5;border-radius:12rem;background:#22272d;animation:rll-arrive 170ms ease-out}.rll-city{margin:7rem 0 2rem;font-size:11rem;color:#6c6290}
+.rll-cities{margin-top:4rem;padding:4rem 8rem 8rem;border:1rem solid #e3dcf5;border-radius:12rem;background:#f6f2fd;animation:rll-arrive 170ms ease-out}.rll-city{margin:7rem 0 2rem;font-size:11rem;color:#6c6290}
 .rll-fav{display:flex;align-items:center}.rll-x{padding:0 5rem 0 0;border:0;background:transparent;font-size:14rem;color:#6c6290!important}
 .rll-inline{display:flex;align-items:center;margin-top:7rem}
 .rll-input{height:26rem;padding:0 8rem;box-sizing:border-box;border:1rem solid #ddd5f3;border-radius:999rem;background:#e6e1f7;color:#2e2550;font-size:13rem;font-family:var(--fontFamily)}
@@ -463,16 +507,16 @@ const transitStyles=`
 .rll-route-tip,.rll-route-end{display:flex;align-items:center;height:20rem;font-size:11rem;color:#6c6290}.rll-route-tip{padding-left:4rem}
 .rll-route-tip svg,.rll-route-end svg{margin-right:5rem}
 .rll-stop{position:relative;display:flex;align-items:center;min-height:28rem;border-radius:5rem}
-.rll-stop[data-top="1"]{background:#2f3944}
-.rll-stop-dot{position:relative;flex-shrink:0;display:flex;align-items:center;justify-content:center;width:20rem;height:20rem;margin-right:26rem;border-radius:50%;background:#23282d;font-size:10rem;color:#2e2550}.rll-stop-dot svg{position:absolute;left:0;top:0;width:20rem;height:20rem}.rll-stop-dot span{position:relative}
+.rll-stop[data-top="1"]{background:#ece5fc}
+.rll-stop-dot{position:relative;flex-shrink:0;display:flex;align-items:center;justify-content:center;width:20rem;height:20rem;margin-right:26rem;border-radius:50%;background:#e3dcf5;font-size:10rem;color:#2e2550}.rll-stop-dot svg{position:absolute;left:0;top:0;width:20rem;height:20rem}.rll-stop-dot span{position:relative}
 .rll-stop-name{flex:1;min-width:0;display:flex;align-items:baseline;overflow:hidden;white-space:nowrap}
 .rll-stop-name span{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13rem;color:#2e2550}
 .rll-stop-name small{min-width:0;flex-shrink:2;overflow:hidden;text-overflow:ellipsis;margin-left:5rem;font-size:10rem;color:#8a80ad}
 .rll-stop-name em{flex-shrink:0;margin-left:5rem;padding:0 4rem;font-style:normal;font-size:10rem;color:#c98512;border:1rem solid #f0c77a;border-radius:3rem}
 .rll-stop-link{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;border:0;background:transparent;font-size:13rem;color:#2e2550!important;text-align:left}.rll-stop-link:hover{color:#7a5fd6!important}.rll-stop[data-top="1"] .rll-stop-link{color:#7a5fd6!important}
-.rll-veh-mark{position:absolute;z-index:2;width:9rem;height:15rem;padding:0;box-sizing:border-box;border:2rem solid;border-radius:4rem;background:#1e2227;overflow:hidden;display:flex;align-items:flex-end}.rll-veh-mark b{display:block;width:100%}.rll-veh-mark:hover{border-color:#ffffff !important;filter:brightness(1.35)}
+.rll-veh-mark{position:absolute;z-index:2;width:9rem;height:15rem;padding:0;box-sizing:border-box;border:2rem solid;border-radius:4rem;background:#ffffff;overflow:hidden;display:flex;align-items:flex-end}.rll-veh-mark b{display:block;width:100%}.rll-veh-mark:hover{border-color:#ffffff !important;filter:brightness(1.35)}
 .rll-fleet-fold{margin-top:8rem}
-.rll-veh{display:flex;align-items:center;width:100%;min-height:28rem;padding:0 4rem;border:0;border-top:1rem solid #e3dcf5;background:transparent;font-size:12rem;text-align:left}.rll-veh:hover{background:#343a41}
+.rll-veh{display:flex;align-items:center;width:100%;min-height:28rem;padding:0 4rem;border:0;border-top:1rem solid #e3dcf5;background:transparent;font-size:12rem;text-align:left}.rll-veh:hover{background:#efe8fb}
 .rll-veh-code{width:58rem;flex-shrink:0;color:#6c6290}.rll-veh-state{flex-shrink:0;margin-right:8rem;padding:0 4rem;font-size:10rem;line-height:16rem;border:1rem solid;border-radius:3rem}
 .rll-veh-next{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#2e2550}
 .rll-veh-load{display:flex;align-items:center;width:104rem;flex-shrink:0;margin-left:6rem}.rll-veh-load i{flex:1;height:4rem;border-radius:3rem;background:#e3dcf5;overflow:hidden}.rll-veh-load b{display:block;height:100%}.rll-veh-load small{width:52rem;text-align:right;font-size:11rem;color:#4b4170}
@@ -550,7 +594,7 @@ export function fleetGaps(fleet,n){
  placed.forEach((x,i)=>{const ahead=placed[(i+1)%placed.length];gaps.set(x.v.Id,((ahead.p-x.p)%n+n)%n);});
  return gaps;
 }
-const vehicleStates={Moving:['行驶','#7a5fd6'],Boarding:['停站','#2e2550'],Full:['满载','#c98512'],Returning:['回厂','#8a80ad'],Disabled:['停运','#8a80ad']};
+const vehicleStates={Moving:['行驶',C('#7a5fd6')],Boarding:['停站',C('#2e2550')],Full:['满载',C('#c98512')],Returning:['回厂',C('#8a80ad')],Disabled:['停运',C('#8a80ad')]};
 // Closed-loop track: top row left to right, right bend, bottom row right to left, left bend back to stop 1.
 export function loopLayout(n,width){
  const R=34,y0=46,y1=y0+2*R,cx0=44,cx1=Math.max(cx0+40,width-44);
@@ -625,7 +669,7 @@ function RouteDiagram({line,stations,generic,issues,focus:marked}){
   const pt=L.at(p),pct=v.Capacity>0?Math.min(100,Math.round(v.Load*100/v.Capacity)):0;
   const out=(pt.y<(L.y0+L.y1)/2?-1:1)*(v.Boarding?11:0)+(pt.y<(L.y0+L.y1)/2?-1:1)*k*8;
   return h('button',{key:v.Id,type:'button',className:'rll-veh-mark','data-state':v.State,'data-focus':marked&&marked.Vehicle===v.Id?'1':'0',title:vehicleTitle(v),'aria-label':'聚焦车辆 '+v.Code,
-   style:{left:pt.x+'px',top:(pt.y+out)+'px',width:'15rem',height:'9rem',borderColor:v.State==='Full'?'#c98512':line.Color},
+   style:{left:pt.x+'px',top:(pt.y+out)+'px',width:'15rem',height:'9rem',borderColor:v.State==='Full'?C('#c98512'):line.Color},
    onMouseEnter:()=>hoverVehicle(v.Id),onMouseLeave:()=>hoverVehicle(''),onClick:()=>focus(v.Id)},h('b',{style:{width:pct+'%',height:'100%',backgroundColor:line.Color}}));
  };
  const mid=(L.cx0+L.cx1)/2;
@@ -638,22 +682,22 @@ function RouteDiagram({line,stations,generic,issues,focus:marked}){
    return v&&h('div',{className:'rll-focusline'},'这辆车：'+(v.At>=0&&v.At<n?(v.Boarding?'停靠 ':'前往 ')+label(stops[v.At],v.At):'不在线路上')+' · '+loadText(v)+(cargo?'':' 人'));})(),
   n===0?h('p',null,'这条线路还没有站点'):h('div',{ref:box,className:'rll-loop',style:{height:L.height+'px'}},
    h('svg',{'aria-hidden':true,width:width,height:L.height,viewBox:'0 0 '+width+' '+L.height},
-    h('path',{d:L.track,fill:'none',stroke:'#e6e1f7',strokeWidth:9}),
+    h('path',{d:L.track,fill:'none',stroke:C('#e6e1f7','stroke'),strokeWidth:9}),
     h('path',{d:L.track,fill:'none',stroke:line.Color,strokeWidth:3.5,opacity:.9}),
-    h('path',{d:'M'+(mid-4)+' '+(L.y0-5)+' l6 5 -6 5',fill:'none',stroke:'#2e2550',strokeWidth:1.6,strokeLinecap:'round'}),
-    n>1&&h('path',{d:'M'+(mid+4)+' '+(L.y1-5)+' l-6 5 6 5',fill:'none',stroke:'#2e2550',strokeWidth:1.6,strokeLinecap:'round'})),
+    h('path',{d:'M'+(mid-4)+' '+(L.y0-5)+' l6 5 -6 5',fill:'none',stroke:C('#2e2550','stroke'),strokeWidth:1.6,strokeLinecap:'round'}),
+    n>1&&h('path',{d:'M'+(mid+4)+' '+(L.y1-5)+' l-6 5 6 5',fill:'none',stroke:C('#2e2550','stroke'),strokeWidth:1.6,strokeLinecap:'round'})),
    ...stops.flatMap((s,i)=>stopItem(s,i)).filter(Boolean),
    ...[...fleet].sort((a,b)=>a.Id<b.Id?-1:a.Id>b.Id?1:0).map(capsule).filter(Boolean)),
   n>0&&h('div',{className:'rll-loop-note'},h('span',null,'环线运行，末站后返回第 1 站'),!cargo&&h('span',null,'竖条为候车人数'),compact&&h('span',null,'站名悬停可见'),topIndex>=0&&h('span',null,'金边为候车最多')),
   fleet.length>0&&h('button',{type:'button',className:'rll-fold rll-fleet-fold','aria-label':'运行车辆','aria-expanded':fleetOpen,onClick:()=>setFleetOpen(!fleetOpen)},'运行车辆 · '+fleet.length+' 辆',actionIcon(false,fleetOpen)),
   fleetOpen&&h('div',{className:'rll-fleet'},...fleet.map(v=>{
-   const [name,tone]=vehicleStates[v.State]||[v.State,'#6c6290'];
+   const [name,tone]=vehicleStates[v.State]||[v.State,C('#6c6290')];
    const pct=v.Capacity>0?Math.min(100,Math.round(v.Load*100/v.Capacity)):0;
    return h('button',{key:v.Id,type:'button',className:'rll-veh','aria-label':'聚焦车辆 '+v.Code,title:'点击聚焦并打开车辆面板',onMouseEnter:()=>hoverVehicle(v.Id),onMouseLeave:()=>hoverVehicle(''),onClick:()=>focus(v.Id)},
     h('span',{className:'rll-veh-code'},v.Code),
     h('span',{className:'rll-veh-state',style:{color:tone,borderColor:tone}},name),
     h('span',{className:'rll-veh-next'},v.At>=0&&v.At<n?(v.Boarding?'停靠 ':'前往 ')+label(stops[v.At],v.At):'—'),
-    h('span',{className:'rll-veh-load'},h('i',null,h('b',{style:{width:pct+'%',backgroundColor:v.State==='Full'?'#c98512':'#2fa57a'}})),h('small',null,loadText(v))),
+    h('span',{className:'rll-veh-load'},h('i',null,h('b',{style:{width:pct+'%',backgroundColor:v.State==='Full'?C('#c98512'):C('#2fa57a')}})),h('small',null,loadText(v))),
     h('span',{className:'rll-veh-gap'},gapText(v)));
   })));
 }
@@ -778,8 +822,8 @@ export function ringPath(pct,r=9,c=12){
 }
 export function loadRing(pct){
  const d=ringPath(pct),p=Math.max(0,Math.min(100,pct||0));
- return h('svg',{'aria-hidden':true,viewBox:'0 0 24 24'},h('circle',{cx:12,cy:12,r:9,fill:'none',stroke:'#e3dcf5',strokeWidth:3}),
-  ...(d?[h('path',{key:'v',d,fill:'none',stroke:p>=90?'#c98512':'#2fa57a',strokeWidth:3,strokeLinecap:'round'})]:[]));
+ return h('svg',{'aria-hidden':true,viewBox:'0 0 24 24'},h('circle',{cx:12,cy:12,r:9,fill:'none',stroke:C('#e3dcf5','stroke'),strokeWidth:3}),
+  ...(d?[h('path',{key:'v',d,fill:'none',stroke:p>=90?C('#c98512'):C('#2fa57a'),strokeWidth:3,strokeLinecap:'round'})]:[]));
 }
 // Citywide passengers this month (the game's own statistics): all modes on 总览, one mode on its tab.
 function RidersBox({riders,mode}){
@@ -794,6 +838,7 @@ function RidersBox({riders,mode}){
   mode==='*'&&list.length>0&&h('div',{className:'rll-ridechips'},...list.slice().sort((a,b)=>b.Month-a.Month).map(m=>h('span',{key:m.Mode},(labels[m.Mode]||m.Mode)+' '+(m.Month||0).toLocaleString()))));
 }
 function TransitPanel(){
+ useTheme();
  const lines=JSON.parse(useValue(transit$)||'[]');
  let meta;try{meta=JSON.parse(useValue(transitMeta$)||'{}')||{};}catch{meta={};}
  const [tab,setTab]=React.useState('*'),[expanded,setExpanded]=React.useState('');
@@ -831,7 +876,7 @@ function TransitPanel(){
  const hide=rows.length>0&&rows.every(l=>l.Visible);
  const eye=(label,go,visible)=>h('button',{type:'button',className:'rll-eye',title:label,'aria-label':label,'aria-pressed':visible,onClick:go},h('svg',{width:18,height:18,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.6},h('path',{d:'M2 12 Q12 -2 22 12 Q12 26 2 12 Z'}),h('circle',{cx:12,cy:12,r:3}),!visible&&h('path',{d:'M3 3L21 21'})));
  const gear=h('svg',{'aria-hidden':true,width:22,height:22,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round'},h('path',{d:'M4 7H13M19 7H20M4 17H6M12 17H20'}),h('circle',{cx:16,cy:7,r:2.5}),h('circle',{cx:9,cy:17,r:2.5}));
- return h('section',null,h('style',null,transitStyles),h('div',{className:'rll-heading'},h('h2',null,'公共交通信息'),lines.length>0&&h('small',{className:'rll-count'},lines.length+' 条 · '+lines.reduce((n,l)=>n+(l.Vehicles||0),0)+' 辆')),
+ return h('section',null,h('style',null,transitStyles+vanillaTransitCss()),h('div',{className:'rll-heading'},h('h2',null,'公共交通信息'),lines.length>0&&h('small',{className:'rll-count'},lines.length+' 条 · '+lines.reduce((n,l)=>n+(l.Vehicles||0),0)+' 辆')),
   h('div',{className:'rll-bar'},h('div',{role:'tablist',className:'rll-tabs'},h('i',{className:'rll-tab-indicator',style:{left:(3+(1+modes.indexOf(active))*52)+'rem'}}),...['*',...modes].map(k=>h('button',{key:k,role:'tab','aria-selected':k===active,onClick:()=>{highlight('');setTab(k);}},k==='*'?'总览':labels[k]||k))),eye((hide?'隐藏':'显示')+(active==='*'?'全部线路':'此类线路'),()=>change(active),hide)),
   h(RidersBox,{riders:meta.Riders,mode:active}),
   h('div',{className:'rll-tr rll-colnames'},h('span',null,'线路'),sortHeader('stops','站点'),sortHeader('onboard','在车'),sortHeader('vehicles','车辆'),sortHeader('riders','本月人次'),sortHeader('load','当前满载率'),h('span',null)),
@@ -845,7 +890,8 @@ function TransitPanel(){
      h('span',{className:'rll-badge','aria-hidden':true,style:{backgroundColor:l.Color,color:badgeInk(l.Color)}},l.Code||'·'),
      h(Marquee,{className:'rll-line-name',text:l.Name||t('未命名线路')}),
      passes&&h('span',{className:'rll-pill',title:'这条线路也经过所选站点'},'经过此站'),
-     issues.length>0&&h('span',{className:'rll-flag','data-level':String(issues[0].Level),title:issues.map(x=>x.Label+'：'+x.Detail).join('\n')},issues[0].Label+(issues.length>1?'+'+(issues.length-1):'')),
+     // G57: a dot instead of a word, so the line name keeps its room; hover for what is wrong.
+     issues.length>0&&h('span',{className:'rll-flagdot','data-level':String(issues[0].Level),title:issues.map(x=>x.Label+'：'+x.Detail).join('\n'),'aria-label':issues.map(x=>x.Label).join('、')}),
      h('button',{type:'button',className:'rll-gear',title:l.Mode==='Cargo'?'线路配色':'票价与线路配色','aria-label':l.Name+'的线路设置','aria-expanded':settings===l.Id,onClick:e=>{e.stopPropagation();setExpanded('');setSettings(settings===l.Id?'':l.Id);}},gear)),
      h('span',null,h('span',{className:'rll-sort','aria-label':l.Name+'共 '+l.Stops.length+' 站','aria-expanded':expanded===l.Id},l.Stops.length,actionIcon(false,expanded===l.Id))),
      h('span',{title:l.Mode==='Cargo'?'当前载货':'当前在车乘客'},h('span',{className:'rll-onboard'},formatOnboard(l))),
@@ -863,6 +909,24 @@ const icon='coui://roadlanelock/RoadLaneLock.svg';
 export function clampPosition(x,y,width,height,viewWidth,viewHeight){
  return {x:Math.max(12,Math.min(x,viewWidth-width-12)),y:Math.max(12,Math.min(y,viewHeight-height-12))};
 }
+let vanillaPanelCache,vanillaTransitCache;
+function vanillaPanelCss(){if(!vanillaPanelCache)vanillaPanelCache=vanillaCss(railStyles+panelStyles)+'\n'+themeSwitchCss;return vanillaPanelCache;}
+function vanillaTransitCss(){if(!vanillaTransitCache)vanillaTransitCache=vanillaCss(transitStyles);return vanillaTransitCache;}
+// G56: the scheme switch in the panel header, two big halves with a colour dot each.
+const themeSwitchCss=`.rll-themeswitch{display:flex;margin-left:auto;margin-right:8rem;padding:3rem;border-radius:999rem;background:#7f63d4}
+.rll-themeswitch button{display:flex;align-items:center;padding:5rem 12rem;border:0;border-radius:999rem;background:transparent;color:#ffffff!important;font-size:13rem;cursor:pointer}
+.rll-themeswitch button[aria-pressed=true]{background:#fdfcff;color:#2e2550!important;font-weight:600}
+.rll-themeswitch i{width:12rem;height:12rem;margin-right:6rem;border-radius:50%;border:2rem solid #ffffff}
+.rll-themeswitch i[data-k=candy]{background:#9a7fe6}.rll-themeswitch i[data-k=vanilla]{background:#2c3846;border-color:#8fd0f5}
+.rll-theme-vanilla .rll-themeswitch{background:#1a222c;border:1rem solid #3a4654}
+.rll-theme-vanilla .rll-themeswitch button{color:#9fb0c0!important}
+.rll-theme-vanilla .rll-themeswitch button[aria-pressed=true]{background:#1f4a63;color:#8fd0f5!important}`;
+function ThemeSwitch(){
+ const th=useTheme();
+ const pick=k=>e=>{e.stopPropagation();if(k!==th)trigger('RoadLaneLock','setTheme',k);};
+ return h('div',{className:'rll-themeswitch',role:'group','aria-label':tr('面板配色'),onMouseDown:e=>e.stopPropagation()},
+  ...[['candy','紫色糖果'],['vanilla','原版风格']].map(([k,n])=>h('button',{key:k,type:'button','aria-pressed':th===k,onClick:pick(k)},h('i',{'data-k':k}),tr(n))));
+}
 function Launcher(){const s=readState();return h(Tooltip,{tooltip:tr('交通工具箱')},h(FloatingButton,{src:icon,onSelect:()=>trigger('RoadLaneLock',s.ToolActive?'cancelPick':'showVehicles')}));}
 function roadGraphic(kind,path){
  if(path)return h('svg',{'aria-hidden':true,viewBox:'0 0 160 64',className:'rll-shape'},h('path',{d:path,fill:'none',stroke:'#555e68',strokeWidth:10,strokeLinecap:'round'}),h('path',{d:path,fill:'none',stroke:kind==='Monitor'?'#efb25e':'#7fb3ea',strokeWidth:2.5,strokeLinecap:'round'}));
@@ -878,9 +942,9 @@ const parkingArt=heroSvg(
  h('path',{d:'M110 0V104',stroke:'#f2c230',strokeWidth:3}),
  h('g',{opacity:.35},h('rect',{x:94,y:12,width:12,height:20,rx:3,fill:'#cfd2d6'}),h('rect',{x:94,y:62,width:12,height:20,rx:3,fill:'#cfd2d6'})),
  h('path',{d:'M96 18l8 8M104 18l-8 8M96 68l8 8M104 68l-8 8',stroke:'#ed5448',strokeWidth:1.8}),
- h('path',{d:'M134 38V78',stroke:'#6c6290',strokeWidth:2.2}),
- h('circle',{cx:134,cy:28,r:12,fill:'#2e2550'}),
- h('path',{d:'M130 35V21h5c6.4 0 6.4 8.8 0 8.8h-2V35z',fill:'#e6e1f7'}),
+ h('path',{d:'M134 38V78',stroke:C('#6c6290','stroke'),strokeWidth:2.2}),
+ h('circle',{cx:134,cy:28,r:12,fill:C('#2e2550','fill')}),
+ h('path',{d:'M130 35V21h5c6.4 0 6.4 8.8 0 8.8h-2V35z',fill:C('#e6e1f7','fill')}),
  h('circle',{cx:134,cy:28,r:10.8,fill:'none',stroke:'#ed393c',strokeWidth:2.4}),
  h('path',{d:'M126.4 20.4L141.6 35.6',stroke:'#ed393c',strokeWidth:2.4}));
 // Lane-change control: an approach with solid lines and the road text the mod paints (game language).
@@ -902,12 +966,12 @@ function laneArt(text){
 // Jam relief: a head waiting to U-turn while oncoming cars block it; it gives up and goes straight on.
 const jamArt=heroSvg(
  h('rect',{x:44,y:0,width:72,height:104,fill:'#3b4046'}),
- h('path',{d:'M45.5 0V104M114.5 0V104',stroke:'#2e2550',strokeWidth:1.2,opacity:.65}),
+ h('path',{d:'M45.5 0V104M114.5 0V104',stroke:C('#2e2550','stroke'),strokeWidth:1.2,opacity:.65}),
  h('path',{d:'M79 0V28M79 62V104M81 0V28M81 62V104',stroke:'#e8c45a',strokeWidth:1.1}),
  h('path',{d:'M62 0V104M98 0V104',stroke:'#cfd2d6',strokeWidth:.9,strokeDasharray:'5 5',opacity:.5}),
- h('rect',{x:66,y:30,width:9,height:14,rx:2.5,fill:'#6c6290'}),h('rect',{x:66,y:47,width:9,height:14,rx:2.5,fill:'#6c6290'}),h('rect',{x:50,y:38,width:9,height:14,rx:2.5,fill:'#6c6290'}),
+ h('rect',{x:66,y:30,width:9,height:14,rx:2.5,fill:C('#6c6290','fill')}),h('rect',{x:66,y:47,width:9,height:14,rx:2.5,fill:C('#6c6290','fill')}),h('rect',{x:50,y:38,width:9,height:14,rx:2.5,fill:C('#6c6290','fill')}),
  h('rect',{x:85.5,y:56,width:9,height:14,rx:2.5,fill:'#cfd2d6',stroke:'#5ce6df',strokeWidth:1.5}),
- h('rect',{x:85.5,y:74,width:9,height:13,rx:2.5,fill:'#6c6290'}),h('rect',{x:85.5,y:90,width:9,height:13,rx:2.5,fill:'#6c6290'}),
+ h('rect',{x:85.5,y:74,width:9,height:13,rx:2.5,fill:C('#6c6290','fill')}),h('rect',{x:85.5,y:90,width:9,height:13,rx:2.5,fill:C('#6c6290','fill')}),
  h('circle',{cx:90,cy:80.5,r:7.5,fill:'none',stroke:'#5ce6df',strokeWidth:.9}),h('circle',{cx:90,cy:96.5,r:7.5,fill:'none',stroke:'#5ce6df',strokeWidth:.9}),
  h('path',{d:'M90 56V44C90 32 70.5 32 70.5 44V58',stroke:'#d8dcda',strokeWidth:1.3,strokeDasharray:'3 3',fill:'none',opacity:.75}),
  h('path',{d:'M76.5 31l7 7M83.5 31l-7 7',stroke:'#ed5448',strokeWidth:2}),
@@ -985,11 +1049,11 @@ const ruleTabNames=[['lane','变道','Lane'],['speed','限速','Speed'],['yellow
 function RuleTabs({s,counts}){
  const act=(s.LaneRules||{}).Active||{},tab=s.LaneTab||'lane';
  return h('div',{role:'tablist',className:'rll-ruletabs','aria-label':t('规则')},...ruleTabNames.map(([k,n,a])=>h('button',{key:k,type:'button',role:'tab','aria-selected':tab===k,'data-active':act[a]?'1':'0','data-kind':k,
-  title:act[a]?t('此路段已生效'):'',onClick:()=>trigger('RoadLaneLock','laneTab',k)},t(n),counts&&counts[k]>0&&h('small',{className:'rll-tabcount'},counts[k]))));
+  title:act[a]?t('此路段已生效'):'',onClick:()=>trigger('RoadLaneLock','laneTab',k)},ruleIcon(k,16),t(n),counts&&counts[k]>0&&h('small',{className:'rll-tabcount'},counts[k]))));
 }
 // 限行 vehicle kinds (bits as RoadRules.Kinds) and their side-view silhouettes, the same shapes as the road paint.
 const laneKinds=[[1,'私家车'],[2,'出租车'],[4,'公交'],[8,'货车'],[16,'市政车'],[64,'摩托车'],[32,'自行车']];
-const inkC='#3a2e5c',holeC='#ffffff';
+// inkC / holeC: kind icon ink and cut-outs, set by useTheme().
 const wheel=(x,y,k)=>h('circle',{key:k,cx:x,cy:y,r:2.6,fill:inkC,stroke:holeC,strokeWidth:1.3});
 const kindShapes={
  1:()=>[h('path',{key:'b',d:'M6 19.5L8 15.3L12 12H19.3L22.7 15.3L26 16.3V20H6Z',fill:inkC}),h('path',{key:'w',d:'M12.6 13.3H15.6V15.6H11ZM17 13.3H19L21 15.6H17Z',fill:holeC}),wheel(10.7,20.4,'l'),wheel(21.3,20.4,'r')],
@@ -1114,13 +1178,13 @@ function TrendChart({hist}){
   pts.length<2?h('p',{className:'rll-empty'},t('记录中：每 5 个游戏分钟记一个点，本局内有效。')):
   h('div',{className:'rll-trendchart'},
    h('svg',{'aria-hidden':true,viewBox:'0 0 '+W+' '+H,preserveAspectRatio:'none'},
-    ...[0,.5,1].map(g=>h('line',{key:'g'+g,x1:0,x2:W,y1:H*g,y2:H*g,stroke:'#e3dcf5',strokeWidth:.6})),
-    ...marks.map((m,i)=>h('line',{key:'m'+i,x1:x(m.H),x2:x(m.H),y1:0,y2:H,stroke:'#c98512',strokeWidth:.8,strokeDasharray:'3 2'})),
-    h('polyline',{points:jams,fill:'none',stroke:'#d9534a',strokeWidth:1,strokeDasharray:'3 2'}),
-    h('polyline',{points:line,fill:'none',stroke:'#2fa57a',strokeWidth:1.8})),
+    ...[0,.5,1].map(g=>h('line',{key:'g'+g,x1:0,x2:W,y1:H*g,y2:H*g,stroke:C('#e3dcf5','stroke'),strokeWidth:.6})),
+    ...marks.map((m,i)=>h('line',{key:'m'+i,x1:x(m.H),x2:x(m.H),y1:0,y2:H,stroke:C('#c98512','stroke'),strokeWidth:.8,strokeDasharray:'3 2'})),
+    h('polyline',{points:jams,fill:'none',stroke:C('#d9534a','stroke'),strokeWidth:1,strokeDasharray:'3 2'}),
+    h('polyline',{points:line,fill:'none',stroke:C('#2fa57a','stroke'),strokeWidth:1.8})),
    ...marks.map((m,i)=>h('span',{key:'t'+i,className:'rll-trendmark',title:m.Text,style:{left:(x(m.H)/W*100)+'%',top:(i%3)*13+'rem'}},m.Text))),
   h('div',{className:'rll-trendaxis'},h('span',null,'-'+range+'h'),h('span',null,'-'+(range/2)+'h'),h('span',null,t('现在'))),
-  h('div',{className:'rll-trendlegend'},h('span',{style:{color:'#2fa57a'}},'— '+t('平均流速')),h('span',{style:{color:'#d9534a'}},'- - '+t('堵点数')),h('span',{style:{color:'#c98512'}},'¦ '+t('规则开关'))));
+  h('div',{className:'rll-trendlegend'},h('span',{style:{color:C('#2fa57a','color')}},'— '+t('平均流速')),h('span',{style:{color:C('#d9534a','color')}},'- - '+t('堵点数')),h('span',{style:{color:C('#c98512','color')}},'¦ '+t('规则开关'))));
 }
 
 // 谁在用这条路: vehicles seen at the place in the last 10 game minutes.
@@ -1129,11 +1193,11 @@ function UsageBlock({u,id,colors}){
   h('small',null,t('近 10 分钟 · {0} 辆',u.Total)),
   h('div',{className:'rll-usage-cols'},
    h('div',null,...(u.Kinds||[]).map(k=>h('div',{key:k.Name,className:'rll-usage-row'},h('span',null,k.Name),
-    h('i',null,h('b',{style:{width:k.Pct+'%',backgroundColor:colors[k.I]||'#8a80ad'}})),h('em',null,k.Pct+'%')))),
+    h('i',null,h('b',{style:{width:k.Pct+'%',backgroundColor:colors[k.I]||C('#8a80ad')}})),h('em',null,k.Pct+'%')))),
    h('div',null,
-    h('div',{className:'rll-usage-split'},h('b',{style:{width:(u.Far||0)+'%',backgroundColor:'#d97a2b'}}),h('b',{style:{width:(u.Near||0)+'%',backgroundColor:'#2fa57a'}})),
-    h('div',{className:'rll-usage-row'},h('span',{style:{color:'#d97a2b'}},'■ '+t('只是路过')),h('em',null,(u.Far||0)+'%')),
-    h('div',{className:'rll-usage-row'},h('span',{style:{color:'#2fa57a'}},'■ '+t('去这一带')),h('em',null,(u.Near||0)+'%')),
+    h('div',{className:'rll-usage-split'},h('b',{style:{width:(u.Far||0)+'%',backgroundColor:C('#d97a2b','backgroundColor')}}),h('b',{style:{width:(u.Near||0)+'%',backgroundColor:C('#2fa57a','backgroundColor')}})),
+    h('div',{className:'rll-usage-row'},h('span',{style:{color:C('#d97a2b','color')}},'■ '+t('只是路过')),h('em',null,(u.Far||0)+'%')),
+    h('div',{className:'rll-usage-row'},h('span',{style:{color:C('#2fa57a','color')}},'■ '+t('去这一带')),h('em',null,(u.Near||0)+'%')),
     u.FarTrucks>0&&h('small',null,t('货车里路过的 {0}%',u.FarTrucks)))),
   u.Suggest&&h('div',{className:'rll-usage-tip'},h('span',null,u.Suggest),
    u.CanApply&&h('span',{role:'button',tabIndex:0,className:'rll-link',onClick:e=>{e.stopPropagation();trigger('RoadLaneLock','applyUsage',id);}},t('去设置 ›'))));
@@ -1151,7 +1215,7 @@ function RulePins({s}){
  const hold={onMouseEnter:()=>holdPin('rule',x,y),onMouseLeave:()=>releasePin('rule')};
  const send=(name,extra)=>trigger('RoadLaneLock',name,JSON.stringify({Session:s.Session,Index:s.Index,Version:s.Version,...extra}));
  const stop=e=>e.stopPropagation();
- const badgeOf={lane:()=>roadIcon('lane',true,0,18,'#2e2550'),speed:()=>lr.Speed,yellow:()=>ruleSign('yellow',20),truck:()=>kindIcon(8,20,true)};
+ const badgeOf={lane:()=>roadIcon('lane',true,0,18,C('#2e2550')),speed:()=>lr.Speed,yellow:()=>ruleSign('yellow',20),truck:()=>kindIcon(8,20,true)};
  const active=ruleTabNames.filter(([k,,a])=>k!==tab&&act[a]);
  const badges=active.length>0&&tab!=='truck'&&h('div',{className:'rll-badges',style:{left:x+'px',top:(y-(tab==='lane'?18:26))+'px'}},
   ...active.map(([k,n])=>h('button',{key:k,type:'button',className:'rll-badge2','data-kind':k,title:t(n)+' · '+t('点击切换到此规则'),'aria-label':t(n),onMouseDown:stop,onClick:e=>{stop(e);trigger('RoadLaneLock','laneTab',k);}},badgeOf[k]())));
@@ -1185,6 +1249,15 @@ function RulePins({s}){
   style:{left:x+'px',top:y+'px',cursor:pin.go?'pointer':'default'},onMouseDown:stop,onClick:e=>{stop(e);pin.go?.();}},pin.sign,h('span',null,pin.text)));
 }
 // Card picture of each rule: the same road as the lane-change card, showing that rule's paint.
+// Draws with another kind-icon ink for a moment (pictures on the dark road).
+function withInk(ink,hole,fn){const a=inkC,b=holeC;inkC=ink;holeC=hole;try{return fn();}finally{inkC=a;holeC=b;}}
+// G58: a small icon per lane rule, the same pictures as on the road, so tabs and tags read without words.
+function ruleIcon(k,size){
+ if(k==='lane')return roadIcon('lane',true,0,size,'currentColor');
+ if(k==='speed')return h('span',{className:'rll-badge2 rll-mini','data-kind':'speed',style:{width:size+'rem',height:size+'rem'}});
+ if(k==='yellow')return ruleSign('yellow',size);
+ return kindIcon(8,size,true);
+}
 function ruleArt(tab,lr){
  const road=[h('rect',{key:'g',width:160,height:104,fill:'#232b33'}),h('rect',{key:'r',x:0,y:18,width:160,height:68,fill:'#3b4046'}),
   h('path',{key:'e',d:'M0 20H160M0 84H160',stroke:'#eef0ea',strokeWidth:1.4,opacity:.7}),
@@ -1192,13 +1265,21 @@ function ruleArt(tab,lr){
  const centre=tab==='yellow'?[h('path',{key:'y',d:'M0 50.6H160M0 53.4H160',stroke:'#e8c45a',strokeWidth:1.3})]:[h('path',{key:'y',d:'M0 52H160',stroke:'#e8c45a',strokeWidth:1.3})];
  const mark=(x,y,node,k,flip)=>h('g',{key:k,transform:'translate('+x+' '+y+') scale(.42)'+(flip?' rotate(180 16 16)':'')},...node);
  let marks=[];
+ if(tab==='lane'){
+  road[3]=h('path',{key:'d',d:'M0 35.5H160M0 68.5H160',stroke:'#f4f6f1',strokeWidth:1.5,opacity:.95});
+  const no=(k,y,flip)=>h('g',{key:k,transform:'translate(64 '+y+') scale(.5)'+(flip?' rotate(180 32 16)':'')},
+   h('path',{d:'M4 22H40M34 16L40 22L34 28',fill:'none',stroke:'#f4f6f1',strokeWidth:3,strokeLinecap:'round',strokeLinejoin:'round'}),
+   h('path',{d:'M12 22Q22 22 26 8M21 9L26 7L28 12',fill:'none',stroke:'#f4f6f1',strokeWidth:3,strokeLinecap:'round',strokeLinejoin:'round'}),
+   h('path',{d:'M14 4L34 24M34 4L14 24',stroke:'#e5484d',strokeWidth:3.4,strokeLinecap:'round'}));
+  marks=[no('a',20,true),no('b',70)];
+ }
  if(tab==='speed'){const v=String(lr.Speed||lr.DefaultSpeed||'');marks=[0,1,2,3].map(i=>h('text',{key:i,x:80,y:[30,46,63,79][i],fill:'#f4f6f1',fontSize:11,textAnchor:'middle',fontWeight:700},v));}
  if(tab==='yellow'){
   const sign=(kind)=>kind==='uturn'?[h('circle',{key:'r',cx:16,cy:16,r:13,fill:'none',stroke:'#f4f6f1',strokeWidth:3}),h('path',{key:'u',d:'M19 25V13C19 7 11 7 11 13V18M7 15L11 20L15 15',fill:'none',stroke:'#f4f6f1',strokeWidth:2.6}),h('path',{key:'x',d:'M6 6L26 26',stroke:'#f4f6f1',strokeWidth:3})]
    :[h('circle',{key:'r',cx:16,cy:16,r:13,fill:'none',stroke:'#f4f6f1',strokeWidth:3}),h('circle',{key:'h',cx:16,cy:8,r:2.4,fill:'#f4f6f1'}),h('path',{key:'b',d:'M16 11L14 18L17 21L16 27M14 18L11 26M15 13L19 16M15 13L11 16',fill:'none',stroke:'#f4f6f1',strokeWidth:2}),h('path',{key:'x',d:'M6 6L26 26',stroke:'#f4f6f1',strokeWidth:3})];
   marks=[mark(60,21,sign('ped'),'a',true),mark(78,21,sign('uturn'),'b',true),mark(60,70,sign('ped'),'c'),mark(78,70,sign('uturn'),'d')];
  }
- if(tab==='truck')marks=[h('g',{key:'a',transform:'translate(70 22) scale(.42)'},kindIcon(8,32,true)),h('g',{key:'b',transform:'translate(70 70) scale(.42)'},kindIcon(16,32,true)),h('g',{key:'c',transform:'translate(88 70) scale(.42)'},kindIcon(32,32,true))];
+ if(tab==='truck')marks=withInk('#e8ecf0','#1e2125',()=>[h('g',{key:'a',transform:'translate(70 22) scale(.42)'},kindIcon(8,32,true)),h('g',{key:'b',transform:'translate(70 70) scale(.42)'},kindIcon(16,32,true)),h('g',{key:'c',transform:'translate(88 70) scale(.42)'},kindIcon(32,32,true))]);
  return h('svg',{'aria-hidden':true,viewBox:'0 0 160 104',className:'rll-art',preserveAspectRatio:'none'},...road,...centre,...marks);
 }
 const ruleDesc={
@@ -1251,6 +1332,7 @@ function junctionArt(roads){
    h('p',null,t('规则随城市存档保存；存档时临时还原，卸载本模组后存档里不留改动。'))));
 }
 function Panel(){
+ useTheme();
  const projected=JSON.parse(useValue(pose$)||'{}');
  const s=readState();
  const [position,setPosition]=React.useState(null);
@@ -1291,11 +1373,12 @@ function Panel(){
  const row={display:'flex',alignItems:'center'};
  const split={...row,justifyContent:'space-between'};
  const small={fontSize:'12rem',color:palette.secondary,lineHeight:'1.5',margin:'5rem 0'};
- const shell={position:'fixed',display:'flex',flexDirection:'column',width:'580rem',maxWidth:'calc(100vw - 24px)',maxHeight:'calc(100vh - 24px)',overflow:'hidden',boxSizing:'border-box',padding:'12rem 12rem 12rem 10rem',background:'#9a7fe6',color:palette.ink,border:'1rem solid #8a6fd8',borderRadius:'16rem',fontFamily:'var(--fontFamily)',fontSize:'14rem',pointerEvents:'auto',boxShadow:'0 7rem 22rem rgba(0,0,0,0.42)'};
- const action={...split,width:'100%',boxSizing:'border-box',padding:'9rem 8rem',marginTop:'4rem',border:0,borderRadius:'10rem',background:'#efe9fb',color:'#2e2550',fontFamily:'var(--fontFamily)',fontSize:'13rem',cursor:'pointer',textAlign:'left'};
+ const shell={position:'fixed',display:'flex',flexDirection:'column',width:'580rem',maxWidth:'calc(100vw - 24px)',maxHeight:'calc(100vh - 24px)',overflow:'hidden',boxSizing:'border-box',padding:'12rem 12rem 12rem 10rem',background:C('#9a7fe6','background'),color:palette.ink,border:'1rem solid #8a6fd8',borderRadius:'16rem',fontFamily:'var(--fontFamily)',fontSize:'14rem',pointerEvents:'auto',boxShadow:'0 7rem 22rem rgba(0,0,0,0.42)'};
+ const action={...split,width:'100%',boxSizing:'border-box',padding:'9rem 8rem',marginTop:'4rem',border:0,borderRadius:'10rem',background:C('#efe9fb','background'),color:C('#2e2550','color'),fontFamily:'var(--fontFamily)',fontSize:'13rem',cursor:'pointer',textAlign:'left'};
  const btn=(label,go,end,props={})=>h('button',{type:'button','aria-label':label,onClick:go,...props,style:{...action,...props.style}},h('span',{style:{fontFamily:'var(--fontFamily)'}},label),h('span',{'aria-hidden':true,style:{marginLeft:'8rem',color:'inherit'}},end));
  const title=(name,dragHandle)=>h('div',{onMouseDown:dragHandle,style:{...split,flexShrink:0,cursor:dragHandle?'move':'default',marginBottom:'10rem'}},
-  h('div',{style:row},h('div',{style:{...row,justifyContent:'center',width:'32rem',height:'32rem',background:'#393d41',borderRadius:'8rem',marginRight:'9rem'}},h('img',{src:icon,alt:'',style:{width:'24rem',height:'24rem'}})),h('strong',{style:{fontSize:'16rem'}},name)),
+  h('div',{style:row},h('div',{style:{...row,justifyContent:'center',width:'32rem',height:'32rem',background:C('#efe9fb','background'),borderRadius:'8rem',marginRight:'9rem'}},h('img',{src:icon,alt:'',style:{width:'24rem',height:'24rem'}})),h('strong',{style:{fontSize:'16rem'}},name)),
+  h(ThemeSwitch),
   h('button',{'aria-label':s.Picking?'取消选择':'关闭',onMouseDown:stop,onClick:close,style:{...action,width:'26rem',height:'26rem',justifyContent:'center',padding:0,margin:0,fontSize:'18rem'}},'X'));
  const dragTitle=e=>{if(e.button!==0)return;const rect=panel.current?.getBoundingClientRect()||{left:position?.x||0,top:position?.y||0};drag.current={x:e.clientX-rect.left,y:e.clientY-rect.top};e.preventDefault();stop(e);};
  const dialogProps={className:'rll-shell',ref:panel,role:'dialog',onMouseDown:stop,onMouseUp:e=>{endDrag();stop(e);},onClick:stop,style:{...shell,...(position?{left:position.x+'px',top:position.y+'px',maxHeight:'calc(100vh - '+(position.y+12)+'px)'}:
@@ -1307,7 +1390,7 @@ function Panel(){
    onClick:()=>{if(!active)trigger('RoadLaneLock',event);},style:{fontFamily:'var(--fontFamily)'}},
    h('img',{alt:'',src:'coui://roadlanelock/'+asset+'.svg',style:{width:'25rem',height:'25rem'}})));
 
- const legend=h('div',{className:'rll-legend'},...['变道管制（白实线）','拥堵疏导（绿箭头）','当前选择'].map((name,i)=>h('span',{key:name},h('b',{style:{color:['#4b4170','#2fa57a','#7a5fd6'][i]}},'━ '),name)));
+ const legend=h('div',{className:'rll-legend'},...['变道管制（白实线）','拥堵疏导（绿箭头）','当前选择'].map((name,i)=>h('span',{key:name},h('b',{style:{color:[C('#4b4170','color'),C('#2fa57a','color'),C('#7a5fd6','color')][i]}},'━ '),name)));
  const fold=(name,...contents)=>h('div',null,h('button',{className:'rll-fold','aria-label':name,'aria-expanded':details,onClick:()=>setDetails(v=>!v)},name,actionIcon(false,details)),details&&h('div',{className:'rll-reveal'},legend,...contents,vehicleId));
  const heading=(name,aside)=>h('div',{className:'rll-heading'},h('h2',null,name),aside);
  // Rail order: everyday modules on top, the developer-only recorder pinned to the bottom.
@@ -1318,7 +1401,7 @@ function Panel(){
  const tongue=h('span',{'aria-hidden':true,className:'rll-tongue','data-edge':activeModule===0?'top':'',style:activeModule===0?{top:0,height:'42rem'}:{top:(4+activeModule*42)+'rem'}},h('i',null,h('b',null)),h('i',null,h('b',null)));
  const shellView=(label,...body)=>h('div',{...dialogProps,'aria-label':label},title('交通工具箱',dragTitle),
   h('div',{style:{display:'flex',minHeight:0,flex:1}},h('nav',{'aria-label':'功能模块',className:'rll-rail'},
-   h('style',null,railStyles+panelStyles),tongue,...modules.map(m=>railButton(...m))),
+   h('style',null,railStyles+panelStyles+vanillaPanelCss()),tongue,...modules.map(m=>railButton(...m))),
    h('div',{className:'rll-main',style:{borderTopLeftRadius:activeModule===0?0:'12rem'}},...body)));
  const switchTrack=on=>h('span',{'aria-hidden':true,className:'rll-track','data-on':on?'1':'0'},h('span',null));
  const reselect=action=>btn('重选',()=>trigger('RoadLaneLock',action),actionIcon(true),{style:{width:'auto',background:'transparent'}});
@@ -1329,17 +1412,17 @@ function Panel(){
   const toggle=()=>trigger('RoadLaneLock','parkingRule',JSON.stringify({Session:s.Session,Index:s.Index,Version:s.Version,Enable:!on}));
   const label=on?'恢复路边停车':'禁止路边停车';
   const symbol=h('svg',{'aria-hidden':true,viewBox:'0 0 64 64',style:{width:'40rem',height:'40rem',flexShrink:0}},
-   h('circle',{cx:32,cy:32,r:29,fill:'#2e2550'}),h('path',{d:'M23 49V15h13c17 0 17 23 0 23h-5v11z M31 23v7h5c6 0 6-7 0-7z',fill:'#e6e1f7',fillRule:'evenodd'}),
+   h('circle',{cx:32,cy:32,r:29,fill:C('#2e2550','fill')}),h('path',{d:'M23 49V15h13c17 0 17 23 0 23h-5v11z M31 23v7h5c6 0 6-7 0-7z',fill:C('#e6e1f7','fill'),fillRule:'evenodd'}),
    on&&h('circle',{cx:32,cy:32,r:27,fill:'none',stroke:'#ed393c',strokeWidth:6}),on&&h('path',{d:'M12 12L52 52',stroke:'#ed393c',strokeWidth:6}));
   const matches=projected.Session===s.Session&&projected.Index===s.Index&&projected.Version===s.Version;
   const point=matches?projected.Parking:null;
-  const pin=s.Valid&&!s.Picking&&point&&h('button',{'aria-label':'路面停车开关',title:label,role:'switch','aria-checked':on,disabled:!s.ParkingReady,onClick:e=>{stop(e);toggle();},onMouseDown:stop,onMouseUp:stop,className:'rll-direction',style:{position:'fixed',left:point.X*window.innerWidth+'px',top:point.Y*window.innerHeight+'px',transform:'translate(-50%,-50%)',pointerEvents:'auto',padding:'5px',border:'2px solid #7a5fd6',borderRadius:'10px',background:'#e6e1f7'}},symbol);
+  const pin=s.Valid&&!s.Picking&&point&&h('button',{'aria-label':'路面停车开关',title:label,role:'switch','aria-checked':on,disabled:!s.ParkingReady,onClick:e=>{stop(e);toggle();},onMouseDown:stop,onMouseUp:stop,className:'rll-direction',style:{position:'fixed',left:point.X*window.innerWidth+'px',top:point.Y*window.innerHeight+'px',transform:'translate(-50%,-50%)',pointerEvents:'auto',padding:'5px',border:'2px solid #7a5fd6',borderRadius:'10px',background:C('#e6e1f7','background')}},symbol);
   const ps=s.ParkStats||{};
   return h(React.Fragment,null,pin,shellView('禁止停车',heading('禁止停车',h('div',{className:'rll-pills'},ps.Total>0&&statPill('已清走 '+fmt(ps.Total)+' 辆'),h('small',{className:'rll-count'},'已设 '+(s.ParkingCount||0)+' 段'))),
    h(ModuleHero,{s,art:parkingArt,picking:s.Picking,pickTitle:'选择路段',desc:parkDesc(ps.Auto!==false),
     extra:h('div',{className:'rll-pills'},statPill(on?'禁停中':'未禁停',on?'mint':''),ps.Road>0&&statPill('已清走 '+fmt(ps.Road)+' 辆'))}),
    !s.Picking&&h(React.Fragment,null,
-    s.Valid&&btn(label,toggle,symbol,{role:'switch','aria-checked':on,disabled:!s.ParkingReady,className:'rll-card','data-on':on?'1':'0',style:{padding:'12rem',border:'1rem solid '+(on?'#7a5fd6':'#525a63'),background:on?'#303b47':'#292f35'}}),
+    s.Valid&&btn(label,toggle,symbol,{role:'switch','aria-checked':on,disabled:!s.ParkingReady,className:'rll-card','data-on':on?'1':'0',style:{padding:'12rem',border:'1rem solid '+(on?C('#7a5fd6'):C('#ddd5f3')),background:on?C('#ece5fc'):C('#f6f2fd')}}),
     h('p',{role:'status',style:small},s.ParkingStatus||'选择一个路段，设置路边停车。')),
    pageFold(h('p',null,'地图：黄实线为已禁停路段的路缘，红圈斜杠为禁停标记。'),h('p',null,'禁停路段随城市存档保存，读档后自动恢复。关闭面板不撤销禁停；卸载本 mod 后存档里不留禁停标记。'),h('p',null,ps.Auto!==false?'仅控制路边泊位。开启禁停时清走已停车辆（可在模组设置里关闭），读档后也会对已禁停路段清一次；数字从本次进游戏算起，打开本页时刷新。':'仅控制路边泊位。已停车辆不搬移（可在模组设置里打开清车）；恢复后沿用原版资格。'),h('p',null,'道路拆分、重建后请重新选定。'),s.DiagPath&&h('p',null,'诊断文件：'+s.DiagPath),s.ParkingCount>0&&btn('恢复全部本次停车规则',()=>trigger('RoadLaneLock','clearParking',s.Session),'↺'))));
  }
@@ -1387,20 +1470,20 @@ function Panel(){
  }
  if(s.ViewingVehicles){
   const t=s.Traffic;
-  const ring=(fraction,tone)=>h('svg',{'aria-hidden':true,viewBox:'0 0 36 36'},h('circle',{cx:18,cy:18,r:14,fill:'none',stroke:'#e3dcf5',strokeWidth:4}),
+  const ring=(fraction,tone)=>h('svg',{'aria-hidden':true,viewBox:'0 0 36 36'},h('circle',{cx:18,cy:18,r:14,fill:'none',stroke:C('#e3dcf5','stroke'),strokeWidth:4}),
    h('circle',{cx:18,cy:18,r:14,fill:'none',stroke:tone,strokeWidth:4,strokeDasharray:(Math.max(0,Math.min(1,fraction))*88).toFixed(1)+' 88',transform:'rotate(-90 18 18)'}));
   const tile=(label,value,fraction,tone,amber,art,sub)=>h('div',{key:label,className:'rll-tile','data-tone':amber?'amber':''},art===null?null:art||ring(fraction,tone),h('div',null,h('small',null,label),h('strong',null,value),sub&&h('em',null,sub)));
   // Gauges: arcs on a 36-unit ring (circumference 88).
   // The game's UI ignores negative stroke-dashoffset, so each arc is turned to its own start instead.
   const arc=(from,len,color,key)=>h('circle',{key,cx:18,cy:18,r:14,fill:'none',stroke:color,strokeWidth:4,strokeDasharray:Math.max(0,len*88).toFixed(1)+' 88',transform:'rotate('+(-90+from*360).toFixed(1)+' 18 18)'});
-  const gauge=(...parts)=>h('svg',{'aria-hidden':true,viewBox:'0 0 36 36'},h('circle',{cx:18,cy:18,r:14,fill:'none',stroke:'#e3dcf5',strokeWidth:4}),...parts);
-  const flowColor=f=>f>=70?'#2fa57a':f>=45?'#f1d06a':f>=25?'#d97a2b':'#d9534a';
-  const kindColors=['#7a5fd6','#5dcaa5','#c9b48a','#9aa8b5','#f09595','#c49be0','#8fd36a','#8a80ad'];
+  const gauge=(...parts)=>h('svg',{'aria-hidden':true,viewBox:'0 0 36 36'},h('circle',{cx:18,cy:18,r:14,fill:'none',stroke:C('#e3dcf5','stroke'),strokeWidth:4}),...parts);
+  const flowColor=f=>f>=70?C('#2fa57a'):f>=45?'#f1d06a':f>=25?C('#d97a2b'):C('#d9534a');
+  const kindColors=['#7a5fd6','#5dcaa5','#c9b48a','#9aa8b5','#f09595','#c49be0','#8fd36a',C('#8a80ad')];
   const body=!t?[h('p',{key:'wait',className:'rll-empty'},'正在统计全城交通……')]:(()=>{
    const total=Math.max(1,t.Moving||0);
-   const kinds=(t.Kinds||[]).map((k,i)=>({...k,color:kindColors[i]||'#8a80ad',pct:Math.round((k.Count||0)*100/total)}));
+   const kinds=(t.Kinds||[]).map((k,i)=>({...k,color:kindColors[i]||C('#8a80ad'),pct:Math.round((k.Count||0)*100/total)}));
    const spots=t.Spots||[];
-   const flowTone=f=>f<25?'#b4373f':f<40?'#c98512':'#2fa57a';
+   const flowTone=f=>f<25?C('#b4373f'):f<40?C('#c98512'):C('#2fa57a');
    const hover=id=>trigger('RoadLaneLock','hoverTraffic',id);
    return [
     h('div',{key:'tiles',className:'rll-tiles'},
@@ -1408,18 +1491,18 @@ function Panel(){
       // No ring here: the game's UI would not draw the coloured segments (G35); the mix bar below shows it.
       return tile('在路上',(t.Moving||0).toLocaleString(),0,'',false,null,tr('行驶 {0}% · 停着 {1}%',goPct,100-goPct));})(),
      (()=>{const f=t.Flow??100,ago=t.FlowHourAgo??-1,a=Math.max(0,Math.min(1,f/100))*360;
-      return tile('平均流速',f+'%',0,'',false,gauge(arc(0,f/100,flowColor(f),'f'),h('line',{key:'n',x1:18,y1:2,x2:18,y2:8,stroke:'#2e2550',strokeWidth:1.6,transform:'rotate('+a.toFixed(0)+' 18 18)'})),
+      return tile('平均流速',f+'%',0,'',false,gauge(arc(0,f/100,flowColor(f),'f'),h('line',{key:'n',x1:18,y1:2,x2:18,y2:8,stroke:C('#2e2550','stroke'),strokeWidth:1.6,transform:'rotate('+a.toFixed(0)+' 18 18)'})),
        ago<0?tr('实时车速 ÷ 限速'):tr('1 小时前 {0}% {1}',ago,f>ago+2?'↑':f<ago-2?'↓':'→'));})(),
      (()=>{const m=t.Managed||0,red=t.ManagedRed||0,b=t.Bottlenecks||0;
       const dots=(t.Radar||[]).slice(0,12),more=Math.max(0,(t.Radar||[]).length-dots.length);
       const radar=h('svg',{'aria-hidden':true,viewBox:'0 0 36 36',className:'rll-radar'},
-       h('circle',{cx:18,cy:18,r:16.5,fill:'#17283d',stroke:'#7a5fd6',strokeWidth:.8}),
+       h('circle',{cx:18,cy:18,r:16.5,fill:C('#ece5fc','fill'),stroke:C('#7a5fd6','stroke'),strokeWidth:.8}),
        h('circle',{cx:18,cy:18,r:11,fill:'none',stroke:'rgba(122,95,214,.35)',strokeWidth:.6}),
        h('circle',{cx:18,cy:18,r:5.5,fill:'none',stroke:'rgba(122,95,214,.35)',strokeWidth:.6}),
        h('path',{d:'M18 1.5V34.5M1.5 18H34.5',stroke:'rgba(122,95,214,.2)',strokeWidth:.5}),
        h('g',{className:'rll-sweep'},h('path',{d:'M18 18L18 1.5A16.5 16.5 0 0 1 29.7 6.3Z',fill:'rgba(122,95,214,.25)'})),
        ...dots.map((d,i)=>h('circle',{key:'d'+i,cx:(18+Math.max(-1,Math.min(1,d.X))*15).toFixed(1),cy:(18+Math.max(-1,Math.min(1,d.Y))*15).toFixed(1),r:1.9,fill:'#ff6b6b'})),
-       h('circle',{cx:18,cy:18,r:1,fill:'#7a5fd6'}),
+       h('circle',{cx:18,cy:18,r:1,fill:C('#7a5fd6','fill')}),
        more>0&&h('text',{x:34,y:34,textAnchor:'end',fontSize:6,fill:'#ffb3b3'},'+'+more));
       return tile('堵点',b+' 处',0,'',b>0||red>0,radar,m>0?tr('疏导路段 {0} 段 · {1} 段红',m,red):tr('原版堵点图标'));})()),
     h('div',{key:'mix',className:'rll-mix','aria-label':'车辆构成'},...kinds.filter(k=>k.Count>0).map(k=>h('span',{key:k.Name,style:{width:(k.Count*100/total)+'%',backgroundColor:k.color}}))),
@@ -1450,7 +1533,7 @@ function Panel(){
  if(s.TransitOpen)return shellView('公共交通信息',h(TransitPanel,{key:s.Session}));
  if(s.JunctionOpen)return h(JunctionPage,{s,shellView,heading,pageFold});
  const idPill=s.VehicleId&&h('span',{className:'rll-pill','data-tone':'mint',title:'车辆 ID（与诊断日志一致）',style:{userSelect:'text'}},'车辆 '+s.VehicleId);
- const laneState=s.ExecutorReady===false?h('span',{className:'rll-pill','data-tone':'amber'},'执行器不可用'):h('span',{className:'rll-pill','data-tone':'mint'},s.Enabled?'执行中':'待命');
+ const laneState=s.ExecutorReady===false?h('span',{className:'rll-pill','data-tone':'amber'},'执行器不可用'):h('span',{className:'rll-pill','data-tone':s.Enabled?'live':''},s.Enabled?'执行中':'待命');
  if(s.Picking&&s.SpeedRange)return shellView(t('按路口选一段'),heading(t('车道规则'),laneState),h(RangePanel,{s}));
  if(s.Picking){
   const roads=s.RuleRoads||[],both=roads.filter(r=>(r.Mask&3)===3).length,detours=s.Detours||0;
@@ -1463,7 +1546,9 @@ function Panel(){
   return shellView(t('车道规则'),heading(t('车道规则'),headStats),idPill,
    h(RuleTabs,{s,counts}),
    tab==='speed'&&h('button',{type:'button',className:'rll-bigaction',onClick:()=>trigger('RoadLaneLock','speedRange',true)},nodeIcon(),t('点节点选长路段')),
-   h('p',{className:'rll-pickhint'},hints[tab]),
+   // G58: what the rule looks like on the road, then how to set it.
+   h('div',{className:'rll-hero rll-modhero rll-rulehero'},h('div',{className:'rll-artbox'},ruleArt(tab,{Speed:50})),
+    h('div',{className:'rll-hero-text'},h('strong',null,t(ruleHeroTitle[tab])),h('small',{className:'rll-desc rll-pickhint2'},hints[tab]))),
    h(RuleRoadList,{s,tab}),
    fold('图例与说明',h('p',null,'悬停道路高亮，左键选中；已选中时点另一条直接换选，右键退出所选道路。'),h('p',null,'地图：白实线为已设变道管制的方向。按道驶出＝驶出管制路段且途中没变道的车，从本次进游戏算起，打开本页时刷新。')));
  }
@@ -1492,7 +1577,7 @@ function Panel(){
    s.Valid&&btn('记录此路段及相邻路口',()=>trigger('RoadLaneLock','inspect',JSON.stringify({Session:s.Session,Index:s.Index,Version:s.Version})),'>'),
    h('p',{style:small},'已设置 '+(s.PendingCount||0)+' 段 · 正在绕行 '+(s.Detours||0)+' 辆'),
    s.Status&&h('p',{style:small},s.Status),
-   (s.Enabled||s.PendingCount>0)&&btn('清除全部规则并恢复原版导航',()=>trigger('RoadLaneLock','resetAll',s.Session),'X',{style:{color:'#b4373f',background:'#fde4e9'}})),
+   (s.Enabled||s.PendingCount>0)&&btn('清除全部规则并恢复原版导航',()=>trigger('RoadLaneLock','resetAll',s.Session),'X',{style:{color:C('#b4373f','color'),background:C('#fde4e9','background')}})),
   s.ExecutorReady===false&&h('p',{style:{...small,color:palette.warning}},s.Status||'执行器当前不可用'));
  return h(React.Fragment,null,overlay,dialog);
 }

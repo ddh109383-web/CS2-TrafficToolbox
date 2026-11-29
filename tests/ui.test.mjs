@@ -134,7 +134,7 @@ console.log('PASS: both panels move with zero mouse button mask; release inside/
 
 state.TransitOpen=true;
 click('公交');assert.deepEqual(events.at(-1),['RoadLaneLock','highlightLine','']);
-assert.match(text(render()),/112 人/);assert.match(text(render()),/B01/);assert.match(text(render()),/积压/);
+assert.match(text(render()),/112 人/);assert.match(text(render()),/B01/);assert.match(JSON.stringify(render(),(k,v)=>typeof v==='function'?undefined:v),/rll-flagdot[^}]*积压|积压[^}]*rll-flagdot/);
 click('总览');assert.match(text(render()),/2.5 吨/);click('公交');
 clickRow('环城线');{const t=text(render());assert.match(t,/候车合计 12 人/);assert.match(t,/最多 · 第 3 站 9 人/);assert.match(t,/北门 候车 80 人/);assert.match(t,/末站后返回第 1 站/);assert.match(t,/第 2 站/);assert.match(t,/金边为候车最多/);assert.match(t,/公共交通信息/);}
 {const find=n=>!n||typeof n!=='object'?[]:[...(n.props?.className==='rll-loop-crowd'?[n]:[]),...n.children.flatMap(find)];assert.equal(find(render()).length,1,'one crowded stop gets the amber outer ring');}
@@ -216,7 +216,7 @@ console.log('PASS: parking state, P/slash icons, independent commands, stale pos
 state={ToolActive:true,Picking:false,Valid:true,Session:'rules',Index:61,Version:2,RoadName:'沙洲大道',Controls:[{Direction:1,On:true},{Direction:2,On:false}],SavedCount:1,Description:{RealLanes:5,Start:1,End:2},
  LaneTab:'lane',LaneRules:{Speed:40,DefaultSpeed:60,DoubleYellow:false,TwoWay:true,BannedLanes:1,Bans:[{Direction:1,Toward:'越海路',Lanes:[0,8,0]},{Direction:2,Toward:'溪谷街',Lanes:[0,0]}],Active:{Lane:true,Speed:true,Yellow:false,Truck:true}}};
 pose={Session:'rules',Index:61,Version:2,First:{X:.4,Y:.5,Angle:90},Second:{X:.6,Y:.5,Angle:-90},Mid:{X:.5,Y:.5}};
-{const tabs=buttons(render()).filter(b=>b.props.role==='tab'&&['变道','限速','车种','双黄线','限行'].includes(text(b)));assert.equal(tabs.length,4);
+{const tabs=buttons(render()).filter(b=>b.props.role==='tab'&&['变道','限速','车种','双黄线','限行'].some(n=>text(b).endsWith(n)));assert.equal(tabs.length,4);
  assert.deepEqual(tabs.map(b=>b.props['data-active']),['1','1','0','1']);}
 assert.match(text(render()),/5 车道/);
 {const badges=buttons(render()).filter(b=>b.props.className==='rll-badge2').map(b=>b.props['data-kind']);assert.deepEqual(badges,['speed','truck']);}

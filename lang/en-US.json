@@ -552,5 +552,11 @@
  "已设双黄线": "Double yellow lines",
  "已设限行": "Restrictions",
  "禁止过街后让行人改道": "Re-route pedestrians after closing crossings",
- "路口新关闭人行横道时，已经规划好要从这里过马路的行人立即重新寻路，不再横穿。": "When a junction closes its crossings, pedestrians already planning to cross there find a new route right away instead of walking across."
+ "路口新关闭人行横道时，已经规划好要从这里过马路的行人立即重新寻路，不再横穿。": "When a junction closes its crossings, pedestrians already planning to cross there find a new route right away instead of walking across.",
+ "外观": "Appearance",
+ "面板使用原版风格配色": "Use the game-style panel colours",
+ "关闭时用紫色糖果配色；打开后用和原版界面一样的深蓝灰配色，开 HDR 时不刺眼。也可以在工具箱顶栏直接切换。": "Off: violet candy colours. On: the same dark blue-grey as the game's own panels, easier on the eyes with HDR. You can also switch in the toolbox header.",
+ "面板配色": "Panel colours",
+ "紫色糖果": "Violet candy",
+ "原版风格": "Game style"
 }

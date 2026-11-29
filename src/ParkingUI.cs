@@ -45,10 +45,10 @@ namespace RoadLaneLock
    var road=picker.Picking?picker.Hovered:picker.Selected;
    var buffer=World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>().GetBuffer(out var writer);writer.Complete();
    DrawParkingBans(buffer);
-   if(EntityManager.HasComponent<Curve>(road))buffer.DrawCurve(new UnityEngine.Color(.44f,.83f,.77f,.85f),EntityManager.GetComponentData<Curve>(road).m_Bezier,2f);
+   if(EntityManager.HasComponent<Curve>(road))buffer.DrawCurve(UiTheme.Accent(.85f),EntityManager.GetComponentData<Curve>(road).m_Bezier,2f);
    var other=picker.Hovered;
    if(!picker.Picking&&other!=Entity.Null&&other!=picker.Selected&&EntityManager.HasComponent<Curve>(other))
-    buffer.DrawCurve(new UnityEngine.Color(.44f,.83f,.77f,.35f),EntityManager.GetComponentData<Curve>(other).m_Bezier,1.4f);
+    buffer.DrawCurve(UiTheme.Accent(.35f),EntityManager.GetComponentData<Curve>(other).m_Bezier,1.4f);
   }
  }
 }

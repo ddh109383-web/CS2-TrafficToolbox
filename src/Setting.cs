@@ -9,8 +9,12 @@ namespace RoadLaneLock
  [FileLocation("ModsSettings/RoadLaneLock/RoadLaneLock")]
  public sealed class Setting:ModSetting
  {
-  public const string Section="Main",Group="LaneControl",TransitGroup="Transit",ParkingGroup="Parking",LanguageGroup="Language";
+  public const string Section="Main",AppearanceGroup="Appearance",Group="LaneControl",TransitGroup="Transit",ParkingGroup="Parking",LanguageGroup="Language";
   public Setting(IMod mod):base(mod){}
+  // G56: panel colours. Off = violet candy scheme; on = the game's own dark blue-grey look (easier with HDR).
+  // Also switched from the panel header.
+  [SettingsUISection(Section,AppearanceGroup)]
+  public bool VanillaTheme{get;set;}
   // Prototype: hook before the game's navigation instead of replacing it.
   [SettingsUISection(Section,Group)]
   public bool HookExecutor{get;set;}
@@ -34,7 +38,7 @@ namespace RoadLaneLock
   public bool ExportTranslation{set{var path=L.ExportTemplate();if(path!=null){Mod.Log.Info("翻译模板已导出："+path);L.OpenFolder();}}}
   [SettingsUIButton,SettingsUISection(Section,LanguageGroup)]
   public bool OpenLanguageFolder{set{L.OpenFolder();L.Refresh(true);}}
-  public override void SetDefaults(){HookExecutor=false;AutoOpenTransit=true;SyncNativeLine=true;ClearParkedOnBan=true;DoubleYellowReroute=true;CrossingReroute=true;}
+  public override void SetDefaults(){HookExecutor=false;AutoOpenTransit=true;SyncNativeLine=true;ClearParkedOnBan=true;DoubleYellowReroute=true;CrossingReroute=true;VanillaTheme=false;}
  }
 
  // Settings page text for one game language, from the same tables as the panel (source = Simplified Chinese).
@@ -49,6 +53,9 @@ namespace RoadLaneLock
    return new Dictionary<string,string>{
     {setting.GetSettingsLocaleID(),T("交通工具箱")},
     {setting.GetOptionTabLocaleID(Setting.Section),T("通用")},
+    {setting.GetOptionGroupLocaleID(Setting.AppearanceGroup),T("外观")},
+    {setting.GetOptionLabelLocaleID(nameof(Setting.VanillaTheme)),T("面板使用原版风格配色")},
+    {setting.GetOptionDescLocaleID(nameof(Setting.VanillaTheme)),T("关闭时用紫色糖果配色；打开后用和原版界面一样的深蓝灰配色，开 HDR 时不刺眼。也可以在工具箱顶栏直接切换。")},
     {setting.GetOptionGroupLocaleID(Setting.Group),T("车道规则")},
     {setting.GetOptionGroupLocaleID(Setting.TransitGroup),T("公共交通信息")},
     {setting.GetOptionGroupLocaleID(Setting.ParkingGroup),T("路边停车")},

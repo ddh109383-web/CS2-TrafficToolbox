@@ -565,7 +565,7 @@ namespace RoadLaneLock
     if(queue!=null)DrawColumn(pair.Value,colors,queue,pixel,zoom);
    }
    // Running vehicles, read live each frame so the dots move with the traffic.
-   var amber=new Color(.95f,.75f,.45f,1f);var mint=new Color(.51f,.89f,.75f,1f);
+   var amber=new Color(.95f,.75f,.45f,1f);var mint=UiTheme.Accent(1f);
    foreach(var dot in vehicleDots){
     if(!EntityManager.Exists(dot.Vehicle)||!EntityManager.HasComponent<Game.Objects.Transform>(dot.Vehicle))continue;
     var position=EntityManager.GetComponentData<Game.Objects.Transform>(dot.Vehicle).m_Position+new float3(0,1.5f,0);

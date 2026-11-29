@@ -386,8 +386,28 @@ namespace RoadLaneLock
     if(EntityManager.HasComponent<PathOwner>(p)&&(EntityManager.GetComponentData<PathOwner>(p).m_State&PathFlags.Obsolete)!=0)obsolete++;
    }
    if(onClosed+onKept==0)return;
-   Diagnostics.Event("crossingLeak",new{OnClosed=onClosed,OnKept=onKept,Replanning=obsolete,Nodes=byNode,Lanes=flags});
+   var keptNear=new List<string>();
+   foreach(var p in people){if(keptNear.Count>=8)break;var l=EntityManager.GetComponentData<Game.Creatures.HumanCurrentLane>(p).m_Lane;if(!keptWalkways.TryGetValue(l,out var kn))continue;OnCarriageway(kn,l,out float near);float len=EntityManager.HasComponent<Curve>(l)?EntityManager.GetComponentData<Curve>(l).m_Length:0;keptNear.Add("节点"+kn.Index+" 车道"+l.Index+" 离车道"+near.ToString("0.0")+"m 长"+len.ToString("0")+"m");}
+   Diagnostics.Event("crossingLeak",new{OnClosed=onClosed,OnKept=onKept,Replanning=obsolete,Nodes=byNode,Lanes=flags,KeptNear=keptNear});
    Mod.Log.Info("禁止过街抽查：已关横道上 "+onClosed+" 人，路口内保留的人行道上 "+onKept+" 人");
+  }
+
+  // G60: a walkway that passes over the junction's driving area (0.3.13 check: people crossing the
+  // middle of closed junctions all walked AllowMiddle lanes that CrossesRoad had kept). Any point of the
+  // walkway within 1.8 m of a driving lane in the junction counts; corner pavements stay further away.
+  bool OnCarriageway(Entity node,Entity lane,out float nearest)
+  {
+   nearest=float.MaxValue;
+   if(!EntityManager.HasComponent<Curve>(lane)||!EntityManager.HasBuffer<SubLane>(node))return false;
+   var b=EntityManager.GetComponentData<Curve>(lane).m_Bezier;
+   foreach(var sub in EntityManager.GetBuffer<SubLane>(node,true))
+   {
+    var car=sub.m_SubLane;
+    if(!EntityManager.HasComponent<CarLane>(car)||!EntityManager.HasComponent<Curve>(car))continue;
+    var c=EntityManager.GetComponentData<Curve>(car).m_Bezier;
+    for(int k=1;k<=7;k++){var p=MathUtils.Position(b,k/8f);nearest=math.min(nearest,MathUtils.Distance(c.xz,p.xz,out float _));}
+   }
+   return nearest<1.8f;
   }
 
   // Does a walkway in a junction run across one of the junction's roads (ends on opposite sides of
@@ -529,7 +549,7 @@ namespace RoadLaneLock
      bool crossing=(flags&(PedestrianLaneFlags.Crosswalk|PedestrianLaneFlags.Unsafe))!=0;
      // Any other non-sidewalk walkway in the junction that crosses one of its roads (unmarked
      // crossings over the road surface).
-     if(!crossing&&(flags&PedestrianLaneFlags.SideConnection)==0)crossing=CrossesRoad(node,lane);
+     if(!crossing&&(flags&PedestrianLaneFlags.SideConnection)==0)crossing=CrossesRoad(node,lane)||OnCarriageway(node,lane,out _);
      if(crossing)wantCrossing[lane]=node;else keptWalkways[lane]=node;
     }
    }

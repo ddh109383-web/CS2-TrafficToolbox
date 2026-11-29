@@ -117,7 +117,7 @@ namespace RoadLaneLock
   void DrawJamOverlay(Game.Rendering.OverlayRenderSystem.Buffer buffer)
   {
    var hook=Hook;if(hook==null)return;
-   var mint=new UnityEngine.Color32(154,127,230,235);var red=new UnityEngine.Color32(237,84,72,235);
+   var mint=UiTheme.Accent((byte)235);var red=new UnityEngine.Color32(237,84,72,235);
    // Heads that qualify but have not left: red ring.
    foreach(var (head,isRed) in hook.MarkedHeads())
     if(isRed&&EntityManager.Exists(head)&&EntityManager.HasComponent<Transform>(head))
@@ -128,7 +128,7 @@ namespace RoadLaneLock
     if(EntityManager.Exists(e.Head)&&EntityManager.HasComponent<Transform>(e.Head))
     {
      var p=EntityManager.GetComponentData<Transform>(e.Head).m_Position;
-     buffer.DrawCircle(mint,new UnityEngine.Color32(154,127,230,40),0.5f,0,new float2(0,1),p,7f);
+     buffer.DrawCircle(mint,UiTheme.Accent((byte)40),0.5f,0,new float2(0,1),p,7f);
      if(EntityManager.HasBuffer<CarNavigationLane>(e.Head))
      {
       var nav=EntityManager.GetBuffer<CarNavigationLane>(e.Head,true);

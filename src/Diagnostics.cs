@@ -28,6 +28,7 @@ namespace RoadLaneLock
   // game day), kept fresh from the main thread so any event can carry it.
   internal static volatile string GameTime;
   static float nextGameTime;
+  static Unity.Entities.World timeQueryWorld;static Unity.Entities.EntityQuery timeQuery;
   internal static void TickGameTime(Unity.Entities.World world)
   {
    if(UnityEngine.Time.unscaledTime<nextGameTime)return;
@@ -38,7 +39,9 @@ namespace RoadLaneLock
     if(time==null||sim==null){GameTime=null;return;}
     int month=Unity.Mathematics.math.clamp((int)(time.normalizedDate*12f)+1,1,12);
     int minutes=(int)(time.normalizedTime*1440f)%1440;
-    int day=(int)(sim.frameIndex/(uint)Game.Simulation.TimeSystem.kTicksPerDay);
+    // Same day count as the transit month (TimeSystem.GetDay), so it turns at the game's midnight.
+    if(timeQueryWorld!=world){timeQueryWorld=world;timeQuery=world.EntityManager.CreateEntityQuery(Unity.Entities.ComponentType.ReadOnly<Game.Common.TimeData>());}
+    int day=timeQuery.IsEmptyIgnoreFilter?(int)(sim.frameIndex/(uint)Game.Simulation.TimeSystem.kTicksPerDay):Game.Simulation.TimeSystem.GetDay(sim.frameIndex,timeQuery.GetSingleton<Game.Common.TimeData>());
     GameTime=time.year+"-"+month.ToString("00")+" "+(minutes/60).ToString("00")+":"+(minutes%60).ToString("00")+" d"+day;
    }catch{GameTime=null;}
   }

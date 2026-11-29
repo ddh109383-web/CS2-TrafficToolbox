@@ -143,7 +143,7 @@ namespace RoadLaneLock
    r=JsonConvert.DeserializeObject<Request>(json);
    return r!=null&&r.Session==session&&r.Index==e.Index&&r.Version==e.Version&&RoadInspector.IsRoad(EntityManager,e);
   }
-  protected override void OnUpdate(){Diagnostics.TickGameTime(World);picker.Tick();runtime.Executor.SampleTurnClock();
+  protected override void OnUpdate(){Diagnostics.TickGameTime(World);SyncTheme();picker.Tick();runtime.Executor.SampleTurnClock();
    // The game language changed: push the new text table and rebuild text made on this side.
    if(L.Refresh()){strings.Update(L.UiJson());last=null;trafficCache=null;}
    // Any other page (or closing) takes the picker out of junction mode.
