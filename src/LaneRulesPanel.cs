@@ -288,6 +288,17 @@ namespace RoadLaneLock
   {
    if(camera==null||!RoadInspector.IsRoad(EntityManager,road))return null;
    var list=new List<object>();
+   // G64: one place on the road for every lane. Each lane used to pick its own visible point nearest
+   // the screen centre, so once the camera turned the lanes picked different places and the icon
+   // columns slid apart. Now the point is picked once on the road's centre line and each lane uses
+   // its own nearest point to it (lanes of the other direction run the other way).
+   float3? roadPoint=null;
+   if(EntityManager.HasComponent<Curve>(road))
+   {
+    var rc=EntityManager.GetComponentData<Curve>(road).m_Bezier;
+    float rt=VisibleT(rc,camera,.1f,.9f);if(rt<0)rt=VisibleT(rc,camera,.02f,.98f);
+    if(rt>=0)roadPoint=MathUtils.Position(rc,rt);
+   }
    for(byte d=1;d<=2;d++)
    {
     var groups=Rules.LaneGroups(road,d);
@@ -300,8 +311,10 @@ namespace RoadLaneLock
      // point nearest the screen centre, each projected on its own so the icons follow the perspective.
      int n=RoadRules.Kinds.Length;float step=math.min(4f,best*.9f/n);
      float half=math.min(.45f,(n-1)*.5f*step/math.max(best,1f));
-     float tc=VisibleT(c,camera,math.max(.05f,half),math.min(.95f,1f-half));
-     if(tc<0)tc=VisibleT(c,camera,.02f,.98f);
+     float lo=math.max(.05f,half),hi=math.min(.95f,1f-half);if(lo>hi){lo=.02f;hi=.98f;}
+     float tc;
+     if(roadPoint.HasValue){MathUtils.Distance(c.xz,roadPoint.Value.xz,out float tl);tc=math.clamp(tl,lo,hi);}
+     else{tc=VisibleT(c,camera,lo,hi);if(tc<0)tc=VisibleT(c,camera,.02f,.98f);}
      if(tc<0)continue;
      var p=MathUtils.Position(c,tc);
      var point=Project(new RoadPickTool.Anchor{Center=p,Ahead=p+math.normalizesafe(MathUtils.Tangent(c,tc))*5f},camera);

@@ -365,8 +365,9 @@ namespace RoadLaneLock
    }
    return count;
   }
-  // G52 check: every 30 s, who is standing on a closed crossing, or on a walkway we left open inside a
-  // closed junction, and whether their route was planned before (still lists the lane) or after.
+  // G52 check: every 30 s, who is standing on a closed crossing and whether their route was planned
+  // before (still lists the lane) or after. 0.3.15 showed everyone on the walkways left open was on a
+  // pavement along the junction edge (none crosses a driving lane), so those are no longer counted.
   float nextLeakSample;
   void SampleCrossingLeak()
   {
@@ -378,20 +379,17 @@ namespace RoadLaneLock
    foreach(var p in people)
    {
     var lane=EntityManager.GetComponentData<Game.Creatures.HumanCurrentLane>(p).m_Lane;
-    bool closed=crossingOwned.ContainsKey(lane),kept=!closed&&keptWalkways.ContainsKey(lane);
-    if(!closed&&!kept)continue;
-    if(closed)onClosed++;else onKept++;
-    var node=closed?(wantCrossing.TryGetValue(lane,out var n1)?n1:Entity.Null):keptWalkways[lane];
+    if(!crossingOwned.ContainsKey(lane))continue;
+    bool closed=true;onClosed++;
+    var node=wantCrossing.TryGetValue(lane,out var n1)?n1:Entity.Null;
     byNode[node.Index]=byNode.TryGetValue(node.Index,out int c)?c+1:1;
     var key=(EntityManager.HasComponent<PedestrianLane>(lane)?EntityManager.GetComponentData<PedestrianLane>(lane).m_Flags.ToString():"?")+(closed?" 已关":" 保留");
     flags[key]=flags.TryGetValue(key,out int f)?f+1:1;
     if(EntityManager.HasComponent<PathOwner>(p)&&(EntityManager.GetComponentData<PathOwner>(p).m_State&PathFlags.Obsolete)!=0)obsolete++;
    }
-   if(onClosed+onKept==0)return;
-   var keptNear=new List<string>();
-   foreach(var p in people){if(keptNear.Count>=8)break;var l=EntityManager.GetComponentData<Game.Creatures.HumanCurrentLane>(p).m_Lane;if(!keptWalkways.TryGetValue(l,out var kn))continue;OnCarriageway(kn,l,out float near);float len=EntityManager.HasComponent<Curve>(l)?EntityManager.GetComponentData<Curve>(l).m_Length:0;var fl=EntityManager.HasComponent<PedestrianLane>(l)?EntityManager.GetComponentData<PedestrianLane>(l).m_Flags.ToString():"?";keptNear.Add("节点"+kn.Index+" 车道"+l.Index+" 离车道"+near.ToString("0.0")+"m 长"+len.ToString("0")+"m "+fl+(CutsCarLane(kn,l)?" 穿车道":" 不穿"));}
-   Diagnostics.Event("crossingLeak",new{OnClosed=onClosed,OnKept=onKept,Replanning=obsolete,Nodes=byNode,Lanes=flags,KeptNear=keptNear});
-   Mod.Log.Info("禁止过街抽查：已关横道上 "+onClosed+" 人，路口内保留的人行道上 "+onKept+" 人");
+   if(onClosed==0)return;
+   Diagnostics.Event("crossingLeak",new{OnClosed=onClosed,OnKept=onKept,Replanning=obsolete,Nodes=byNode,Lanes=flags});
+   Mod.Log.Info("禁止过街抽查：已关横道上 "+onClosed+" 人");
   }
 
   // G60: a walkway that passes over the junction's driving area (0.3.13 check: people crossing the
