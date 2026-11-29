@@ -57,11 +57,15 @@ state.ToolActive=false;state.Recording=true;assert.equal(render(),null);
 state.VehicleId=null;assert.equal(render(),null);
 state.Recording=false;state.ToolActive=true;click('车道规则');assert.equal(events.at(-1)[1],'pick');
 state.ViewingVehicles=false;
-state.ToolActive=true;state.Picking=true;assert.match(text(render()),/选择路段/);
-assert.match(text(render()),/还没有设置规则的路段/);
+state.ToolActive=true;state.Picking=true;assert.match(text(render()),/车道规则/);assert.match(text(render()),/双黄线/);
+assert.match(text(render()),/这一项还没有设置的路段/);assert.doesNotMatch(text(render()),/选一段路，设置变道/);
 state.RuleRoads=[{Index:40,Version:2,Name:'江心大道',Mask:3,Directions:3,Detours:2,Speed:50},{Index:41,Version:1,Name:'沙洲南路',Mask:1,Directions:3,Detours:0},{Index:42,Version:1,Name:'乔木园街',Mask:0,Directions:3,Detours:0,Yellow:true,BannedLanes:2,Whole:1}];state.SavedCount=2;state.Detours=2;
-{const t=text(render());assert.match(t,/已设 3 段/);assert.match(t,/禁变道 2/);assert.match(t,/限速 1/);assert.match(t,/绕行 2/);assert.match(t,/B 禁变道/);assert.doesNotMatch(t,/可变道/);
- assert.match(t,/限速 50/);assert.match(t,/双黄线/);assert.match(t,/整段禁私家车/);assert.match(t,/选一段路，设置变道、限速、双黄线、分道/);}
+{const t=text(render());assert.match(t,/已设禁变道 · 2 段/);assert.match(t,/绕行 2/);assert.match(t,/B 禁变道/);assert.match(t,/沙洲南路/);assert.doesNotMatch(t,/乔木园街/);assert.doesNotMatch(t,/限速 50/);assert.doesNotMatch(t,/可变道/);}
+state.LaneTab='speed';{const t=text(render());assert.match(t,/已设限速 · 1 段/);assert.match(t,/限速 50/);assert.match(t,/点节点选长路段/);assert.doesNotMatch(t,/沙洲南路/);}
+click('点节点选长路段');assert.equal(events.at(-1)[1],'speedRange');
+state.LaneTab='yellow';{const t=text(render());assert.match(t,/已设双黄线 · 1 段/);assert.match(t,/乔木园街/);}
+state.LaneTab='truck';assert.match(text(render()),/整段禁私家车/);
+state.LaneTab='lane';
 click('江心大道');assert.deepEqual(JSON.parse(events.at(-1)[2]),{Session:'one',Index:40,Version:2});assert.equal(events.at(-1)[1],'focusRuleRoad');
 state.RuleRoads=null;click('取消选择');assert.equal(events.at(-1)[1],'cancelPick');
 state.Picking=false;state.Valid=true;state.Description={Start:1,End:2,RealLanes:6};
@@ -69,18 +73,19 @@ assert.equal(render().children[1].props.role,'dialog');assert.doesNotMatch(text(
 state.Controls=[{Direction:1,On:true,X:.5,Y:.5,Angle:90,Visible:true},{Direction:2,On:false,X:.51,Y:.52,Angle:-90,Visible:true}];
 pose={Session:'one',Index:17,Version:3,First:{X:.5,Y:.5,Angle:90},Second:{X:.51,Y:.52,Angle:-90}};
 const switches=buttons(render()).filter(b=>b.props.role==='switch');
-assert.equal(switches.length,4);
-assert.equal(buttons(render().children[1]).filter(b=>b.props.role==="switch").length,2);
+assert.equal(switches.length,2);
+assert.equal(buttons(render().children[1]).filter(b=>b.props.role==="switch").length,0);
+assert.match(text(render()),/点路面上每个方向的按钮/);
 assert.notEqual(switches[0].props.style.top,switches[1].props.style.top);
 pose.First.X=.65;
 assert.notEqual(buttons(render())[0].props.style.left,switches[0].props.style.left);
-pose.Version=2;assert.equal(buttons(render()).filter(b=>b.props.role==='switch').length,2);pose.Version=3;
+pose.Version=2;assert.equal(buttons(render()).filter(b=>b.props.role==='switch').length,0);pose.Version=3;
 click('路面方向 2');assert.deepEqual(JSON.parse(events.at(-1)[2]),{Session:'one',Index:17,Version:3,Direction:2,Enable:true});
-click('切换方向 1');assert.equal(JSON.parse(events.at(-1)[2]).Enable,false);
-state.RoadExtras={Length:182,Toward1:'江心桥',Toward2:null};state.Requested=true;{const t=text(render());assert.match(t,/驶向江心桥/);assert.doesNotMatch(t,/A 方向/);assert.match(t,/长 182 米/);assert.match(t,/6 车道/);assert.match(t,/规则生效/);}
-click('两向都禁止');assert.equal(events.at(-1)[1],'requestBoth');assert.equal(JSON.parse(events.at(-1)[2]).Enable,true);
+click('路面方向 1');assert.equal(JSON.parse(events.at(-1)[2]).Enable,false);
+state.RoadExtras={Length:182,Toward1:'江心桥',Toward2:null};state.Requested=true;{const t=text(render());assert.doesNotMatch(t,/A 方向/);assert.match(t,/长 182 米/);assert.match(t,/6 车道/);assert.match(t,/规则生效/);}
+assert.ok(!buttons(render()).some(b=>/两向都/.test(b.props['aria-label']||'')));
 click('定位此路段');assert.equal(events.at(-1)[1],'focusSelectedRoad');
-pose.Second=null;state.Controls=[null,{...state.Controls[1],Visible:false}];assert.equal(buttons(render()).filter(b=>b.props.role==='switch').length,1);
+pose.Second=null;state.Controls=[null,{...state.Controls[1],Visible:false}];assert.equal(buttons(render()).filter(b=>b.props.role==='switch').length,0);
 state.PendingCount=3;assert.ok(!buttons(render()).some(b=>/录制/.test(b.props['aria-label']||'')));
 state.ViewingVehicles=false;click('图例与诊断');state.Index=18;state.Version=9;
 click('记录此路段及相邻路口');assert.deepEqual(JSON.parse(events.at(-1)[2]),{Session:'one',Index:18,Version:9});
@@ -220,7 +225,7 @@ state.LaneTab='speed';{const t=text(render());assert.match(t,/原版 60/);assert
 click('提高');assert.equal(events.at(-1)[1],'setSpeed');assert.equal(JSON.parse(events.at(-1)[2]).Value,50);
 click('降低');assert.equal(JSON.parse(events.at(-1)[2]).Value,30);
 {const badges=buttons(render()).filter(b=>b.props.className==='rll-badge2').map(b=>b.props['data-kind']);assert.deepEqual(badges,['lane','truck']);}
-state.LaneTab='yellow';assert.match(text(render()),/未设双黄线/);buttons(render()).find(b=>b.props.role==='switch'&&b.props['aria-label']==='双黄线'&&b.props.className==='rll-dircap').props.onClick({stopPropagation(){}});assert.equal(events.at(-1)[1],'setDoubleYellow');
+state.LaneTab='yellow';assert.match(text(render()),/未设双黄线/);assert.ok(!buttons(render()).some(b=>b.props.className==='rll-dircap'));assert.match(text(render()),/点路面中间的按钮画双黄线/);buttons(render()).find(b=>b.props.className==='rll-rulepin').props.onClick({stopPropagation(){}});assert.equal(events.at(-1)[1],'setDoubleYellow');
 state.LaneRules.TwoWay=false;assert.match(text(render()),/单行道没有对向车道/);state.LaneRules.TwoWay=true;
 // 分道: a row of vehicle buttons on each lane of the map; a click bans or allows that kind on that lane.
 // Each kind has its own spot on the lane (K), projected separately.

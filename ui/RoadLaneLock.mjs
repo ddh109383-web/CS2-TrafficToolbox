@@ -164,7 +164,8 @@ const panelStyles=`
 .rll-cand:hover{border-color:#56616e}.rll-cand[data-on="1"]{border-color:#5393db;background:#1f2c3b;color:#5393db!important}
 .rll-note{display:block;margin-top:6rem;font-size:11rem;color:#adb6c1}
 .rll-monpin{position:absolute;display:flex;align-items:center;transform:translate(-50%,-50%);padding:4px 10px 4px 7px;border:2px solid #7d848c;border-radius:999px;background:rgba(43,49,51,.97);color:#c9cdd2;font-family:var(--fontFamily);font-size:13px;pointer-events:auto;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.6)}
-.rll-monpin span{margin-left:4px}.rll-monpin[data-on="1"]{border-color:#5393db;background:rgba(36,48,61,.97);color:#5393db}
+.rll-tabcount{margin-left:5rem;font-size:11rem;opacity:.75}.rll-bigaction{display:flex;align-items:center;justify-content:center;gap:8rem;width:100%;margin:10rem 0 4rem;padding:9rem 0;border:none;border-radius:10rem;background:#5393db;color:#112338;font-size:14rem;font-weight:600;cursor:pointer}.rll-bigaction:hover{background:#6aa6ea}.rll-pickhint{margin:8rem 0;padding:9rem 12rem;border:1rem dashed #494f57;border-radius:10rem;color:#a5aeb8;font-size:13rem;line-height:1.5}.rll-rulefold{margin-top:6rem}
+.rll-monpin:active{transform:translate(-50%,-50%) scale(.97)}.rll-monpin span{margin-left:4px}.rll-monpin[data-on="1"]{border-color:#5393db;background:rgba(36,48,61,.97);color:#5393db}
 .rll-dircaps{display:flex;margin:8rem -4rem 0}
 .rll-dircap{flex:1;min-width:0;display:flex;align-items:center;margin:0 4rem;padding:6rem 10rem 6rem 6rem;box-sizing:border-box;border:1rem solid #3a424b;border-radius:999rem;background:#232b33;text-align:left;cursor:pointer;transition:background-color 250ms,border-color 250ms,transform 120ms}
 .rll-dircap:hover{border-color:#5d6a78}.rll-dircap:active{transform:scale(.97)}
@@ -353,20 +354,26 @@ export function StreetName({s,trailing}){
 const rowGo=go=>({onClick:go,'data-go':'1'});
 const own=fn=>e=>{e?.stopPropagation();fn();};
 // Rule list on the lane-control home page; clicking a row jumps to that road.
-function RuleRoadList({s}){
- const roads=s.RuleRoads||[];
- if(!roads.length)return h('p',{className:'rll-empty'},'还没有设置规则的路段。点击地图上的道路开始。');
+// G45: each rule tab lists only its own roads, folded under one header; a row jumps to the road.
+const ruleHas={lane:r=>r.Mask>0,speed:r=>r.Speed>0,yellow:r=>!!r.Yellow,truck:r=>r.BannedLanes>0||r.Whole>0};
+const ruleListName={lane:'已设禁变道',speed:'已设限速',yellow:'已设双黄线',truck:'已设分道'};
+const nodeIcon=()=>h('svg',{'aria-hidden':true,width:18,height:18,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round'},h('circle',{cx:5,cy:18,r:2.5}),h('circle',{cx:19,cy:6,r:2.5}),h('path',{d:'M7 16.5C11 15 10 9 17 7.5'}));
+function RuleRoadList({s,tab}){
+ const [open,setOpen]=React.useState(true);
+ const roads=(s.RuleRoads||[]).filter(ruleHas[tab]||(()=>true));
+ if(!roads.length)return h('p',{className:'rll-empty'},t('这一项还没有设置的路段。'));
  const go=r=>trigger('RoadLaneLock','focusRuleRoad',JSON.stringify({Session:s.Session,Index:r.Index,Version:r.Version}));
- return h('div',null,h('div',{className:'rll-listhead'},h('span',null,'已设路段'),h('small',null,'点击定位')),
-  ...roads.map(r=>h('div',{key:r.Index+'/'+r.Version,className:'rll-rulecard',...rowGo(()=>go(r))},
+ return h('div',{className:'rll-rulefold'},h('button',{type:'button',className:'rll-fold','aria-expanded':open,onClick:()=>setOpen(v=>!v)},t(ruleListName[tab]||'已设路段')+' · '+t('{0} 段',roads.length),actionIcon(false,open)),
+  open&&h('small',{className:'rll-note'},t('点路名跳到那段路并选中')),
+  ...(open?roads:[]).map(r=>h('div',{key:r.Index+'/'+r.Version,className:'rll-rulecard',...rowGo(()=>go(r))},
    nameCell(r,h('button',{type:'button',className:'rll-rulename',title:'定位到 '+(r.Name||'未命名道路'),onClick:own(()=>go(r))},r.Name||'未命名道路')),
-   r.Exits>0&&h('small',{className:'rll-rowstat',title:'按道驶出（本次进游戏起）'},(r.Exits||0).toLocaleString()+' 辆'),
-   ...[1,2].filter(d=>r.Mask&d).map(d=>h('span',{key:d,className:'rll-pill','data-tone':'mint'},(d===1?'A ':'B ')+'禁变道')),
-   r.Speed>0&&h('span',{className:'rll-pill','data-tone':'mint'},t('限速 {0}',r.Speed)),
-   r.Yellow&&h('span',{className:'rll-pill','data-tone':'amber'},t('双黄线')),
-   r.Whole>0&&h('span',{className:'rll-pill','data-tone':'red'},t('整段禁私家车')),
-   r.BannedLanes>0&&!r.Whole&&h('span',{className:'rll-pill','data-tone':'mint'},t('分道 {0} 条',r.BannedLanes)),
-   r.Detours>0&&h('span',{className:'rll-pill','data-tone':'amber'},'绕行 '+r.Detours),
+   tab==='lane'&&r.Exits>0&&h('small',{className:'rll-rowstat',title:'按道驶出（本次进游戏起）'},(r.Exits||0).toLocaleString()+' 辆'),
+   ...[1,2].filter(d=>tab==='lane'&&r.Mask&d).map(d=>h('span',{key:d,className:'rll-pill','data-tone':'mint'},(d===1?'A ':'B ')+'禁变道')),
+   tab==='speed'&&r.Speed>0&&h('span',{className:'rll-pill','data-tone':'mint'},t('限速 {0}',r.Speed)),
+   tab==='yellow'&&r.Yellow&&h('span',{className:'rll-pill','data-tone':'amber'},t('双黄线')),
+   tab==='truck'&&r.Whole>0&&h('span',{className:'rll-pill','data-tone':'red'},t('整段禁私家车')),
+   tab==='truck'&&r.BannedLanes>0&&!r.Whole&&h('span',{className:'rll-pill','data-tone':'mint'},t('分道 {0} 条',r.BannedLanes)),
+   tab==='lane'&&r.Detours>0&&h('span',{className:'rll-pill','data-tone':'amber'},'绕行 '+r.Detours),
    h('button',{type:'button',className:'rll-iconbtn','aria-label':'定位到 '+(r.Name||'未命名道路'),onClick:own(()=>go(r))},h('svg',{'aria-hidden':true,width:16,height:16,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round'},h('circle',{cx:12,cy:12,r:3}),h('path',{d:'M12 3v3M12 18v3M3 12h3M18 12h3'}))))));
 }
 const transit$=bindValue('RoadLaneLock','transit','[]');
@@ -788,6 +795,8 @@ function TransitPanel(){
     onClick:()=>setSort(previous=>({key,ascending:previous.key===key&&!previous.ascending}))},
    label,chosen&&actionIcon(false,sort.ascending)));
  };
+ // G42: the line opened here becomes the one the game's info panel shows (when it shows a station or a line).
+ React.useEffect(()=>{const id=settings||expanded;if(id)trigger('RoadLaneLock','syncNativeLine',id);},[settings,expanded]);
  const change=key=>trigger('RoadLaneLock','visibility',key);
  const highlight=id=>trigger('RoadLaneLock','highlightLine',id);
  React.useEffect(()=>()=>highlight(''),[active]);
@@ -950,10 +959,10 @@ export function measureDock(){
 }
 // ---- 车道规则: one rule edited at a time; the switcher picks it and the map shows only its buttons. ----
 const ruleTabNames=[['lane','变道','Lane'],['speed','限速','Speed'],['yellow','双黄线','Yellow'],['truck','分道','Truck']];
-function RuleTabs({s}){
+function RuleTabs({s,counts}){
  const act=(s.LaneRules||{}).Active||{},tab=s.LaneTab||'lane';
  return h('div',{role:'tablist',className:'rll-ruletabs','aria-label':t('规则')},...ruleTabNames.map(([k,n,a])=>h('button',{key:k,type:'button',role:'tab','aria-selected':tab===k,'data-active':act[a]?'1':'0',
-  title:act[a]?t('此路段已生效'):'',onClick:()=>trigger('RoadLaneLock','laneTab',k)},t(n))));
+  title:act[a]?t('此路段已生效'):'',onClick:()=>trigger('RoadLaneLock','laneTab',k)},t(n),counts&&counts[k]>0&&h('small',{className:'rll-tabcount'},counts[k]))));
 }
 // 分道 vehicle kinds (bits as RoadRules.Kinds) and their side-view silhouettes, the same shapes as the road paint.
 const laneKinds=[[1,'私家车'],[2,'出租车'],[4,'公交'],[8,'货车'],[16,'市政车'],[64,'摩托车'],[32,'自行车']];
@@ -1034,8 +1043,8 @@ function RangePanel({s}){
    h('div',{className:'rll-rangesteps'},
     h('span',{'data-on':step===1?'1':'0','data-done':g.Start?'1':'0'},'① '+(g.Start||t('点起点路口'))),
     h('span',{'data-on':step===2?'1':'0','data-done':g.End?'1':'0'},'② '+(g.End||t('点终点路口')))),
-   step<3&&h('small',{className:'rll-hint'},g.Hover?t('悬停：{0}',g.Hover):t('鼠标悬停路口出现白圈，左键选中；右键退一步')),
-   g.Missing&&h('p',{className:'rll-warnline'},t('这两个路口之间找不到相连的道路，换一个终点试试')),
+   h('small',{className:'rll-hint'},step<3?(g.Hover?t('悬停：{0}',g.Hover):t('白点是可以点的路口：先点起点，再点终点；右键退一步')):t('走法不对就继续点中途的路口，路线会从上一个点接着走；右键退一步')+(g.Stops>0?' · '+t('已加 {0} 个中途点',g.Stops):'')),
+   g.Missing&&h('p',{className:'rll-warnline'},t('有一段找不到相连的道路，右键退一步换个路口试试')),
    step===3&&g.Roads>0&&h('div',{className:'rll-rangeinfo'},
     h('strong',null,(g.Names||[]).join('、')+(g.MoreNames>0?t(' 等 {0} 条路',g.Names.length+g.MoreNames):'')),
     h('small',null,t('{0} 段 · {1} 米',g.Roads,(g.Length||0).toLocaleString())+(g.Mixed?' · '+t('现在限速不一致'):''))),
@@ -1051,9 +1060,9 @@ function RuleBody({s}){
  if(tab==='speed')return h('div',null,
   h(SpeedSlider,{value:lr.Speed||0,original:lr.DefaultSpeed,onSet:v=>send('setSpeed',{Value:v})}),
   h('small',{className:'rll-note'},lr.Speed?t('路面涂限速数字；车辆按这个速度行驶，寻路也按新速度算。拖回原版即取消。'):t('滑块停在这条路的原版限速；左右拖动即生效。')),
-  h('button',{type:'button',className:'rll-link rll-rangego',onClick:()=>trigger('RoadLaneLock','speedRange',true)},t('按路口选一段改限速 ›')));
+  h('button',{type:'button',className:'rll-bigaction',onClick:()=>trigger('RoadLaneLock','speedRange',true)},nodeIcon(),t('点节点选长路段')));
  if(tab==='yellow')return h('div',null,
-  h(RuleSwitch,{on:!!lr.DoubleYellow,disabled:!lr.TwoWay&&!lr.DoubleYellow,title:t('双黄线'),status:!lr.TwoWay?t('单行道没有对向车道'):lr.DoubleYellow?t('不掉头 · 不跨线进出 · 禁行人横穿'):t('未设置'),sign:ruleSign('yellow',26),onToggle:()=>send('setDoubleYellow',{Enable:!lr.DoubleYellow})}),
+  h('p',{className:'rll-pickhint'},!lr.TwoWay?t('单行道没有对向车道，不能画双黄线。'):lr.DoubleYellow?t('已画双黄线：不掉头 · 不跨线进出 · 禁行人横穿。点路面中间的按钮取消。'):t('点路面中间的按钮画双黄线。')),
   h('small',{className:'rll-note'},t('路中画双黄实线：车辆不能跨对向车道左转进出路边，也不能借路边出入口掉头；路段两端的普通接头禁止行人横穿。')));
  if(tab==='truck'){
   if(!(lr.Bans||[]).length)return h('p',{className:'rll-empty'},t('此处没有可设置的机动车道。'));
@@ -1423,11 +1432,14 @@ function Panel(){
   const ls=s.LaneStats||{};
   // One row of rule counts; the vehicle counts sit small beside the state pill (G36).
   const headStats=h('div',{className:'rll-headstats'},h('small',null,t('按道驶出 {0}',fmt(ls.Total||0))+' · '),h('small',{'data-tone':detours>0?'amber':''},t('绕行 {0}',detours)),laneState);
-  return shellView('选择路段',heading(t('车道规则'),headStats),
-   h('div',{className:'rll-pills rll-oneline'},h('span',{className:'rll-pill','data-tone':'mint'},'已设 '+roads.length+' 段'),roads.some(r=>r.Mask)&&statPill(t('禁变道 {0}',roads.filter(r=>r.Mask).length)),roads.some(r=>r.Speed)&&statPill(t('限速 {0}',roads.filter(r=>r.Speed).length)),roads.some(r=>r.Yellow)&&statPill(t('双黄线 {0}',roads.filter(r=>r.Yellow).length)),roads.some(r=>r.BannedLanes)&&statPill(t('分道 {0}',roads.filter(r=>r.BannedLanes).length)),idPill),
-   h(ModuleHero,{s,art:overviewArt(),picking:true,pickTitle:'选择路段',desc:rulesDesc}),
-   h('button',{type:'button',className:'rll-link rll-rangego',onClick:()=>trigger('RoadLaneLock','speedRange',true)},t('按路口选一段改限速 ›')),
-   h(RuleRoadList,{s}),
+  // G45: the rule tabs are the page; each lists its own roads. Rules are switched on the road itself.
+  const tab=s.LaneTab||'lane',counts={};for(const [k] of ruleTabNames)counts[k]=roads.filter(ruleHas[k]).length;
+  const hints={lane:t('在地图上点一段路，再点路面上每个方向的按钮禁止或恢复变道。'),speed:t('也可以在地图上点一段路单独改限速。'),yellow:t('在地图上点一段双向路，再点路面中间的按钮画双黄线。'),truck:t('在地图上点一段路，再点路面上每条车道的车型按钮禁止或恢复。')};
+  return shellView(t('车道规则'),heading(t('车道规则'),headStats),idPill,
+   h(RuleTabs,{s,counts}),
+   tab==='speed'&&h('button',{type:'button',className:'rll-bigaction',onClick:()=>trigger('RoadLaneLock','speedRange',true)},nodeIcon(),t('点节点选长路段')),
+   h('p',{className:'rll-pickhint'},hints[tab]),
+   h(RuleRoadList,{s,tab}),
    fold('图例与说明',h('p',null,'悬停道路高亮，左键选中；已选中时点另一条直接换选，右键退出所选道路。'),h('p',null,'地图：白实线为已设变道管制的方向。按道驶出＝驶出管制路段且途中没变道的车，从本次进游戏算起，打开本页时刷新。')));
  }
 
@@ -1445,10 +1457,9 @@ function Panel(){
    s.Valid&&h('div',{className:'rll-pills'},s.Description&&h('span',{className:'rll-pill'},s.Description.RealLanes+' 车道'),s.RoadExtras&&h('span',{className:'rll-pill'},'长 '+s.RoadExtras.Length+' 米'),...rulePills(laneTab,s.LaneRules||{},s),laneTab==='lane'&&ls.Road>0&&statPill('按道驶出 '+fmt(ls.Road)+' 辆'),idPill)}),
   s.Valid&&h(RuleTabs,{s}),
   laneTab!=='lane'&&s.Valid&&h(RuleBody,{s}),
-  laneTab==='lane'&&h(RoadCards,{s,controls,selected,toggle,hover}),
-  laneTab==='lane'&&s.Valid&&controls.length>0&&h('div',{className:'rll-quick'},
-   h('button',{type:'button','aria-label':'定位此路段',onClick:()=>trigger('RoadLaneLock','focusSelectedRoad',target)},quickIcon('M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6'),'定位'),
-   controls.length>1&&h('button',{type:'button','aria-label':allOn?'两向都恢复':'两向都禁止',onClick:()=>trigger('RoadLaneLock','requestBoth',JSON.stringify({Session:s.Session,Index:s.Index,Version:s.Version,Enable:!allOn}))},quickIcon('M7 7h11l-3-3M17 17H6l3 3'),allOn?'两向都恢复':'两向都禁止')),
+  laneTab==='lane'&&s.Valid&&controls.length>0&&h('p',{className:'rll-pickhint'},t('点路面上每个方向的按钮禁止或恢复变道；白实线表示已禁止。')),
+  s.Valid&&h('div',{className:'rll-quick'},
+   h('button',{type:'button','aria-label':'定位此路段',onClick:()=>trigger('RoadLaneLock','focusSelectedRoad',target)},quickIcon('M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6'),'定位')),
   laneTab==='lane'&&!controls.length&&h('p',{style:small},s.Valid?'此处没有可设置的机动车方向。':'原路段已失效，请重新选择。'),
   fold('图例与诊断',
    s.Valid&&s.Description&&h('p',{style:small},'路段 #'+s.Index+' · 节点 #'+s.Description.Start+' → #'+s.Description.End+' · '+s.Description.RealLanes+' 车道'),

@@ -12,8 +12,9 @@ namespace RoadLaneLock
  // G32: riders per public transport line. The game keeps only citywide passenger counts, so boardings
  // are counted here: a passenger entity that was not on the vehicle at the last sample has boarded.
  // Counts run per in-game month (this month and last month) and are saved with the city. The game's
- // economy "month" is one game day, so months are counted in simulation frames, not calendar dates
- // (the calendar month barely moves: 0.3.10 stayed in one month for two hours of play).
+ // economy "month" is one game day: the month turns at the game's midnight (TimeSystem.GetDay), the
+ // moment the date in the toolbar changes. GetCurrentDateTime is not that date (0.3.10 read January
+ // while the toolbar showed April) and plain frame counts are not aligned to midnight (0.3.11).
  public sealed class TransitRidership:GameSystemBase,ISerializable,IDefaultSerializable
  {
   internal static TransitRidership Current;
@@ -22,11 +23,12 @@ namespace RoadLaneLock
   readonly Dictionary<Entity,HashSet<Entity>> aboard=new Dictionary<Entity,HashSet<Entity>>();
   readonly HashSet<Entity> sampled=new HashSet<Entity>();
   readonly List<Entity> stale=new List<Entity>();
-  EntityQuery query;int monthKey=-1,ticks,sinceLog;
+  EntityQuery query,timeQuery;int monthKey=-1,ticks,sinceLog;
 
   protected override void OnCreate()
   {
    base.OnCreate();Current=this;
+   timeQuery=GetEntityQuery(ComponentType.ReadOnly<TimeData>());
    query=GetEntityQuery(new EntityQueryDesc{All=new[]{ComponentType.ReadOnly<Game.Vehicles.Passenger>()},None=new[]{ComponentType.ReadOnly<Deleted>(),ComponentType.ReadOnly<Temp>()}});
   }
   // About once a second at normal speed.
@@ -36,7 +38,8 @@ namespace RoadLaneLock
   int MonthNow()
   {
    simulation??=World.GetOrCreateSystemManaged<Game.Simulation.SimulationSystem>();
-   return (int)(simulation.frameIndex/(uint)Game.Simulation.TimeSystem.kTicksPerDay);
+   if(timeQuery.IsEmptyIgnoreFilter)return (int)(simulation.frameIndex/(uint)Game.Simulation.TimeSystem.kTicksPerDay);
+   return Game.Simulation.TimeSystem.GetDay(simulation.frameIndex,timeQuery.GetSingleton<TimeData>());
   }
 
   protected override void OnUpdate()
@@ -103,7 +106,7 @@ namespace RoadLaneLock
 
   public void Serialize<W>(W writer) where W:IWriter
   {
-   writer.Write(2);writer.Write(monthKey);
+   writer.Write(3);writer.Write(monthKey);
    int n=0;foreach(var p in lines)if(EntityManager.Exists(p.Key))n++;
    writer.Write(n);
    foreach(var p in lines){if(!EntityManager.Exists(p.Key))continue;writer.Write(p.Key);writer.Write(p.Value.Month);writer.Write(p.Value.Last);}
@@ -111,9 +114,9 @@ namespace RoadLaneLock
   public void Deserialize<R>(R reader) where R:IReader
   {
    lines.Clear();aboard.Clear();
-   reader.Read(out int version);if(version!=1&&version!=2)throw new System.InvalidOperationException("不支持的线路客流存档版本。");
+   reader.Read(out int version);if(version<1||version>3)throw new System.InvalidOperationException("不支持的线路客流存档版本。");
    reader.Read(out monthKey);
-   if(version==1)monthKey=-1; // 0.3.10 stored a calendar month: keep the counts, re-anchor on the first update
+   if(version<3)monthKey=-1; // 0.3.10/0.3.11 used other month keys: keep the counts, re-anchor on the first update
    reader.Read(out int n);if(n<0||n>100000)throw new System.InvalidOperationException("线路客流存档长度无效。");
    for(int i=0;i<n;i++){reader.Read(out Entity e);reader.Read(out int m);reader.Read(out int l);if(e!=Entity.Null)lines[e]=new Count{Month=m,Last=l};}
   }

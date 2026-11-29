@@ -17,6 +17,9 @@ namespace RoadLaneLock
   // Selecting a public transport vehicle or stop opens the transit page on its line.
   [SettingsUISection(Section,TransitGroup)]
   public bool AutoOpenTransit{get;set;}=true;
+  // Opening a line in the transit page also switches the game's info panel to it.
+  [SettingsUISection(Section,TransitGroup)]
+  public bool SyncNativeLine{get;set;}=true;
   // Banning kerb parking also removes cars already parked there.
   [SettingsUISection(Section,ParkingGroup)]
   public bool ClearParkedOnBan{get;set;}=true;
@@ -28,7 +31,7 @@ namespace RoadLaneLock
   public bool ExportTranslation{set{var path=L.ExportTemplate();if(path!=null){Mod.Log.Info("翻译模板已导出："+path);L.OpenFolder();}}}
   [SettingsUIButton,SettingsUISection(Section,LanguageGroup)]
   public bool OpenLanguageFolder{set{L.OpenFolder();L.Refresh(true);}}
-  public override void SetDefaults(){HookExecutor=false;AutoOpenTransit=true;ClearParkedOnBan=true;DoubleYellowReroute=true;}
+  public override void SetDefaults(){HookExecutor=false;AutoOpenTransit=true;SyncNativeLine=true;ClearParkedOnBan=true;DoubleYellowReroute=true;}
  }
 
  // Settings page text for one game language, from the same tables as the panel (source = Simplified Chinese).
@@ -49,6 +52,8 @@ namespace RoadLaneLock
     {setting.GetOptionGroupLocaleID(Setting.LanguageGroup),T("语言")},
     {setting.GetOptionLabelLocaleID(nameof(Setting.AutoOpenTransit)),T("点选公共交通车辆或站点时自动打开")},
     {setting.GetOptionDescLocaleID(nameof(Setting.AutoOpenTransit)),T("在游戏里点选公交、地铁等载客车辆或站点时，自动打开「公共交通信息」并定位到对应线路。")},
+    {setting.GetOptionLabelLocaleID(nameof(Setting.SyncNativeLine)),T("交通面板选线路时同步原版面板")},
+    {setting.GetOptionDescLocaleID(nameof(Setting.SyncNativeLine)),T("在「公共交通信息」里展开一条线路时，如果原版信息面板正开着这条线经过的车站或机场，就把它的「路线」切到这条线；原版正显示别的线路时，换成这条线。")},
     {setting.GetOptionLabelLocaleID(nameof(Setting.ClearParkedOnBan)),T("开启禁停时清走已停车辆")},
     {setting.GetOptionDescLocaleID(nameof(Setting.ClearParkedOnBan)),T("开启禁止路边停车后，把这段路边已经停着的车直接清走（和原版删除车辆一样）；读档后也会对已禁停路段清一次。")},
     {setting.GetOptionLabelLocaleID(nameof(Setting.DoubleYellowReroute)),T("双黄线封闭后让车辆改道")},

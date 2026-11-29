@@ -93,14 +93,28 @@ namespace RoadLaneLock
 
   // The roads between the two chosen junctions: shortest way along roads (Dijkstra on length), roads
   // that keep the start road's name cost less so the search follows the same street. Up to ~10 km.
-  readonly List<Entity> rangeRoads=new List<Entity>();
-  Entity rangeFrom,rangeTo;
+  readonly List<Entity> rangeRoads=new List<Entity>(),rangeKey=new List<Entity>(),leg=new List<Entity>();
+  bool rangeBroken;
+  // The stretch through every clicked junction in turn; empty when any leg has no road between.
   List<Entity> RangeRoads()
   {
-   var a=picker.RangeStart;var b=picker.RangeEnd;
-   if(a==rangeFrom&&b==rangeTo&&rangeRoads.TrueForAll(e=>EntityManager.Exists(e)&&!EntityManager.HasComponent<Game.Common.Deleted>(e)))return rangeRoads;
-   rangeFrom=a;rangeTo=b;rangeRoads.Clear();
-   if(a==Entity.Null||b==Entity.Null||!EntityManager.Exists(a)||!EntityManager.Exists(b))return rangeRoads;
+   var pts=picker.RangePoints;
+   bool same=pts.Count==rangeKey.Count;for(int i=0;same&&i<pts.Count;i++)same=pts[i]==rangeKey[i];
+   if(same&&rangeRoads.TrueForAll(e=>EntityManager.Exists(e)&&!EntityManager.HasComponent<Game.Common.Deleted>(e)))return rangeRoads;
+   rangeKey.Clear();rangeKey.AddRange(pts);rangeRoads.Clear();rangeBroken=false;
+   for(int i=1;i<pts.Count;i++)
+   {
+    Leg(pts[i-1],pts[i]);
+    if(leg.Count==0){rangeRoads.Clear();rangeBroken=true;break;}
+    foreach(var e in leg)if(!rangeRoads.Contains(e))rangeRoads.Add(e);
+   }
+   if(rangeRoads.Count>400){rangeRoads.Clear();rangeBroken=true;}
+   return rangeRoads;
+  }
+  void Leg(Entity a,Entity b)
+  {
+   var rangeRoads=leg;rangeRoads.Clear();
+   if(a==Entity.Null||b==Entity.Null||!EntityManager.Exists(a)||!EntityManager.Exists(b))return;
    string preferred=null;
    var dist=new Dictionary<Entity,float>{[a]=0};var via=new Dictionary<Entity,Entity>();
    var open=new List<Entity>{a};var done=new HashSet<Entity>();
@@ -125,7 +139,7 @@ namespace RoadLaneLock
     }
     if(node==a)preferred=NearestName(a,b);
    }
-   if(!via.ContainsKey(b))return rangeRoads;
+   if(!via.ContainsKey(b))return;
    for(var n=b;n!=a;)
    {
     var e=via[n];rangeRoads.Add(e);
@@ -133,7 +147,6 @@ namespace RoadLaneLock
     if(rangeRoads.Count>400){rangeRoads.Clear();break;}
    }
    rangeRoads.Reverse();
-   return rangeRoads;
   }
   // Name of the road leaving the start junction that points most toward the end junction.
   string NearestName(Entity a,Entity b)
@@ -162,30 +175,66 @@ namespace RoadLaneLock
     if(EntityManager.HasComponent<Curve>(road))length+=EntityManager.GetComponentData<Curve>(road).m_Length;
     var n=RoadName(road);if(!string.IsNullOrEmpty(n)&&!names.Contains(n))names.Add(n);
    }
-   return new{On=true,Hover=Place(picker.HoveredNode),Start=Place(picker.RangeStart),End=Place(picker.RangeEnd),
+   return new{On=true,Hover=Place(picker.HoveredNode),Start=Place(picker.RangeStart),End=Place(picker.RangeEnd),Stops=math.max(0,picker.RangePoints.Count-2),
     Roads=roads.Count,Length=(int)math.round(length),Names=names.Count>3?names.GetRange(0,3):names,MoreNames=math.max(0,names.Count-3),
     Speed=speed<0?0:speed,Mixed=speed==-2,Default=roads.Count>0?Rules.DefaultSpeed(roads[0]):0,
-    Missing=picker.RangeStart!=Entity.Null&&picker.RangeEnd!=Entity.Null&&roads.Count==0};
+    Missing=picker.RangeEnd!=Entity.Null&&(roads.Count==0||rangeBroken)};
   }
   void DrawRangeOverlay()
   {
    var buffer=World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>().GetBuffer(out var writer);
    writer.Complete();
+   var blue=new UnityEngine.Color32(83,147,219,220);
    foreach(var road in RangeRoads())
     if(EntityManager.HasComponent<EdgeGeometry>(road))
     {
-     var g=EntityManager.GetComponentData<EdgeGeometry>(road);var mint=new UnityEngine.Color32(129,226,190,210);
-     buffer.DrawCurve(mint,g.m_Start.m_Left,1.4f);buffer.DrawCurve(mint,g.m_End.m_Left,1.4f);buffer.DrawCurve(mint,g.m_Start.m_Right,1.4f);buffer.DrawCurve(mint,g.m_End.m_Right,1.4f);
+     var g=EntityManager.GetComponentData<EdgeGeometry>(road);
+     buffer.DrawCurve(blue,g.m_Start.m_Left,1.4f);buffer.DrawCurve(blue,g.m_End.m_Left,1.4f);buffer.DrawCurve(blue,g.m_Start.m_Right,1.4f);buffer.DrawCurve(blue,g.m_End.m_Right,1.4f);
     }
+   DrawPickableNodes(buffer);
    foreach(var road in Rules.Speed.Keys)if(EntityManager.HasComponent<Curve>(road))buffer.DrawCurve(new UnityEngine.Color32(120,190,255,110),EntityManager.GetComponentData<Curve>(road).m_Bezier,1f);
    void Ring(Entity node,UnityEngine.Color32 color,float size)
    {
     if(node==Entity.Null||!EntityManager.Exists(node)||!EntityManager.HasComponent<Node>(node))return;
     buffer.DrawCircle(color,new UnityEngine.Color32(color.r,color.g,color.b,30),1.1f,0,new float2(0,1),EntityManager.GetComponentData<Node>(node).m_Position,size);
    }
-   Ring(picker.HoveredNode,new UnityEngine.Color32(255,255,255,150),22f);
-   Ring(picker.RangeStart,new UnityEngine.Color32(129,226,190,240),24f);
-   Ring(picker.RangeEnd,new UnityEngine.Color32(129,226,190,240),24f);
+   Ring(picker.HoveredNode,new UnityEngine.Color32(255,255,255,170),22f);
+   var cyan=new UnityEngine.Color32(92,230,223,240);
+   foreach(var p in picker.RangePoints)Ring(p,cyan,p==picker.RangeStart||p==picker.RangeEnd?24f:18f);
+  }
+  // G45, like Network Tools: every road junction in view shows a white dot, so the player sees where to
+  // click. The candidates are refreshed twice a second (nearest 600 within 2.5 km in front of the camera).
+  readonly List<float3> nodeDots=new List<float3>();
+  EntityQuery nodeQuery;int nodeDotsFrame=-1000;
+  void DrawPickableNodes(Game.Rendering.OverlayRenderSystem.Buffer buffer)
+  {
+   var camera=World.GetExistingSystemManaged<Game.Rendering.CameraUpdateSystem>()?.activeCamera;
+   if(camera==null)return;
+   var eye=(float3)camera.transform.position;
+   if(UnityEngine.Time.frameCount-nodeDotsFrame>30)
+   {
+    nodeDotsFrame=UnityEngine.Time.frameCount;nodeDots.Clear();
+    if(nodeQuery==default)nodeQuery=GetEntityQuery(new EntityQueryDesc{All=new[]{ComponentType.ReadOnly<Node>(),ComponentType.ReadOnly<ConnectedEdge>()},None=new[]{ComponentType.ReadOnly<Game.Common.Deleted>(),ComponentType.ReadOnly<Game.Tools.Temp>(),ComponentType.ReadOnly<Game.Common.Owner>()}});
+    var found=new List<(float d,float3 p)>();
+    using(var nodes=nodeQuery.ToEntityArray(Unity.Collections.Allocator.Temp))
+    foreach(var n in nodes)
+    {
+     var p=EntityManager.GetComponentData<Node>(n).m_Position;
+     float d=math.distance(p,eye);if(d>2500f)continue;
+     var v=camera.WorldToViewportPoint(p);if(v.z<=0||v.x<-0.05f||v.x>1.05f||v.y<-0.05f||v.y>1.05f)continue;
+     bool road=false;
+     foreach(var c in EntityManager.GetBuffer<ConnectedEdge>(n,true))if(RoadInspector.IsRoad(EntityManager,c.m_Edge)){road=true;break;}
+     if(road)found.Add((d,p));
+    }
+    found.Sort((x,y)=>x.d.CompareTo(y.d));
+    for(int i=0;i<found.Count&&i<600;i++)nodeDots.Add(found[i].p);
+   }
+   var white=new UnityEngine.Color32(240,244,248,210);
+   foreach(var p in nodeDots)
+   {
+    float size=math.clamp(math.distance(p,eye)*0.012f,3f,26f);
+    buffer.DrawCircle(white,white,0f,0,new float2(0,1),p,size);
+   }
   }
 
   // Settings of the selected road for the 车道规则 page.

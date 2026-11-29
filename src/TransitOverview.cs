@@ -127,6 +127,7 @@ namespace RoadLaneLock
    }));
    AddBinding(new TriggerBinding<string,string>("RoadLaneLock","applyLineColor",ApplyLineColor));
    AddBinding(new TriggerBinding<string>("RoadLaneLock","highlightLine",id=>highlightedLine=id));
+   AddBinding(new TriggerBinding<string>("RoadLaneLock","syncNativeLine",SyncNativeLine));
    AddBinding(new TriggerBinding<string>("RoadLaneLock","highlightVehicle",id=>highlightedVehicle=id));
    // Same as the vanilla info panel: select (opens the panel) and follow with the orbit camera.
    AddBinding(new TriggerBinding<string>("RoadLaneLock","focusEntity",id=>{
@@ -153,6 +154,48 @@ namespace RoadLaneLock
    if(parts.Length!=2||!int.TryParse(parts[0],out var index)||!int.TryParse(parts[1],out var version)||index<=0)return false;
    e=new Entity{Index=index,Version=version};
    return true;
+  }
+  // G41: a stop inside an airport or station is a sub-object of the building; the player renames the
+  // building, so show the top owner's name like the game's info panel. Kerbside stops have no owner.
+  string StopName(Entity stop)
+  {
+   var top=stop;
+   for(int i=0;i<8&&EntityManager.HasComponent<Game.Common.Owner>(top);i++)
+   {
+    var owner=EntityManager.GetComponentData<Game.Common.Owner>(top).m_Owner;
+    if(owner==Entity.Null||!EntityManager.Exists(owner))break;
+    top=owner;
+   }
+   if(top!=stop&&EntityManager.HasComponent<Game.Buildings.Building>(top))return names.GetRenderedLabelName(top);
+   return names.GetRenderedLabelName(stop);
+  }
+  // G42: when the game's info panel shows a station this line stops at, switch its route list to the line;
+  // when it shows another line, show this one instead. Anything else selected is left alone.
+  void SyncNativeLine(string id)
+  {
+   if(Mod.Settings==null||!Mod.Settings.SyncNativeLine||!TryGetTransitLine(id,out var line))return;
+   var native=selectedInfo.selectedEntity;
+   if(native==Entity.Null||!EntityManager.Exists(native)||native==line)return;
+   if(EntityManager.HasComponent<TransportLine>(native)){selectedInfo.SetSelection(line);return;}
+   if(selectedInfo.selectedRoute==line||!LineServes(line,native))return;
+   selectedInfo.selectedRoute=line;
+   selectedInfo.RequestUpdate();
+  }
+  bool LineServes(Entity line,Entity building)
+  {
+   if(!EntityManager.HasBuffer<RouteWaypoint>(line))return false;
+   foreach(var w in EntityManager.GetBuffer<RouteWaypoint>(line,true))
+   {
+    if(!EntityManager.HasComponent<Connected>(w.m_Waypoint))continue;
+    var e=EntityManager.GetComponentData<Connected>(w.m_Waypoint).m_Connected;
+    for(int i=0;i<8&&e!=Entity.Null&&EntityManager.Exists(e);i++)
+    {
+     if(e==building)return true;
+     if(!EntityManager.HasComponent<Game.Common.Owner>(e))break;
+     e=EntityManager.GetComponentData<Game.Common.Owner>(e).m_Owner;
+    }
+   }
+   return false;
   }
   bool TryGetTransitLine(string id,out Entity line)
   {
@@ -336,7 +379,7 @@ namespace RoadLaneLock
      var sid=Id(stop);
      // Vanilla LineVisualizerSection reads the queue from the line waypoint.
      int? waiting=EntityManager.HasComponent<WaitingPassengers>(w.m_Waypoint)?EntityManager.GetComponentData<WaitingPassengers>(w.m_Waypoint).m_Count:(int?)null;
-     row.Stops.Add(new TransitStopRow{Id=sid,Name=names.GetRenderedLabelName(stop),Waiting=waiting});
+     row.Stops.Add(new TransitStopRow{Id=sid,Name=StopName(stop),Waiting=waiting});
      if(drawn&&EntityManager.HasComponent<Game.Objects.Transform>(stop)){
       if(data.m_PassengerTransport&&waiting>0&&countedQueues.Add(w.m_Waypoint)){
        if(!stationWaiting.TryGetValue(sid,out var queue))stationWaiting[sid]=queue=new StationQueue();
