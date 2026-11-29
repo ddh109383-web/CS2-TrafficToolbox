@@ -118,7 +118,7 @@ namespace RoadLaneLock
    public NativeQueue<WatchEvent>.ParallelWriter WatchEvents;
    public NativeQueue<JamMiss>.ParallelWriter JamMisses;
    [ReadOnly] public ComponentLookup<LaneSignal> Signals;
-   // Lane bans (车道规则 · 分道): lane -> vehicle kinds that may not use it; road -> directions with bans
+   // Lane bans (车道规则 · 限行): lane -> vehicle kinds that may not use it; road -> directions with bans
    // per kind (bit kind*2 + direction-1). Kinds: RoadRules.KCar .. KService.
    [ReadOnly] public NativeParallelHashMap<Entity,byte> BanLanes;
    [ReadOnly] public NativeParallelHashMap<Entity,ushort> BanRoads;
@@ -150,7 +150,7 @@ namespace RoadLaneLock
     var layers=new NativeList<int3>(MaxLayers,Allocator.Temp);
     var plan=new NativeList<Entity>(MaxLayers,Allocator.Temp);
     bool work=chunk.Has(ref GarbageType)||chunk.Has(ref PostVanType)||chunk.Has(ref MaintenanceType);
-    // Which 分道 kind this chunk's vehicles are (emergency vehicles: none, never restricted).
+    // Which 限行 kind this chunk's vehicles are (emergency vehicles: none, never restricted).
     kind=0;
     if(BanRoads.Count()>0)
     {

@@ -49,6 +49,9 @@ namespace RoadLaneLock
    else if(now<monthKey)monthKey=now; // frame counter went back (should not happen): just re-anchor
    else if(now!=monthKey)
    {
+    // G53: one event the moment the month turns, with last month's total.
+    long total=0;foreach(var c in lines.Values)total+=c.Month;
+    Diagnostics.Event("transitMonth",new{From=monthKey,To=now,LastMonthRiders=total,Lines=lines.Count});
     foreach(var c in lines.Values){c.Last=now==monthKey+1?c.Month:0;c.Month=0;}
     monthKey=now;
    }

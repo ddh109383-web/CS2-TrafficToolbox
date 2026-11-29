@@ -283,10 +283,10 @@ namespace RoadLaneLock
   void DrawTrafficOverlay(Game.Rendering.OverlayRenderSystem.Buffer buffer)
   {
    if(hoverTraffic==Entity.Null||!EntityManager.Exists(hoverTraffic))return;
-   var mint=new UnityEngine.Color32(112,212,196,230);
+   var mint=new UnityEngine.Color32(154,127,230,230);
    if(EntityManager.HasComponent<Edge>(hoverTraffic)&&EntityManager.HasComponent<Curve>(hoverTraffic))
    {buffer.DrawCurve(mint,EntityManager.GetComponentData<Curve>(hoverTraffic).m_Bezier,4f);return;}
-   foreach(var s in spots)if(s.Owner==hoverTraffic){buffer.DrawCircle(mint,new UnityEngine.Color32(112,212,196,50),0.8f,0,new float2(0,1),s.Position,24f);break;}
+   foreach(var s in spots)if(s.Owner==hoverTraffic){buffer.DrawCircle(mint,new UnityEngine.Color32(154,127,230,50),0.8f,0,new float2(0,1),s.Position,24f);break;}
   }
  }
 }

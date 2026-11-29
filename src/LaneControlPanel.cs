@@ -40,7 +40,7 @@ namespace RoadLaneLock
     if(!TryReadTarget(json,out var t,out var road)||road!=picker.Selected)return;
     MoveCamera(Colossal.Mathematics.MathUtils.Position(EntityManager.GetComponentData<Curve>(road).m_Bezier,.5f));
    }));
-   // 分道 buttons folded away when zoomed out: move in close enough to tell the lanes apart.
+   // 限行 buttons folded away when zoomed out: move in close enough to tell the lanes apart.
    AddBinding(new TriggerBinding<string>("RoadLaneLock","zoomSelectedRoad",json=>{
     if(!TryReadTarget(json,out var t,out var road)||road!=picker.Selected)return;
     MoveCamera(Colossal.Mathematics.MathUtils.Position(EntityManager.GetComponentData<Curve>(road).m_Bezier,.5f),120f);

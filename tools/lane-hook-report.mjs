@@ -16,13 +16,13 @@ for (const f of files) for (const line of fs.readFileSync(f, 'utf8').split('\n')
 }
 const kinds = {};
 for (const e of events) kinds[e.Kind] = (kinds[e.Kind] || 0) + 1;
-const traces = events.filter(e => e.Kind === 'laneHook').map(e => ({ t: e.UTC, ...e.Data }));
+const traces = events.filter(e => e.Kind === 'laneHook').map(e => ({ t: e.Game || e.UTC, ...e.Data }));
 const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '-';
 
 console.log(`版本 ${version}：事件 ${events.length} 条`, kinds);
-const starts = events.filter(e => e.Kind === 'laneHookStarted').map(e => e.UTC);
+const starts = events.filter(e => e.Kind === 'laneHookStarted').map(e => e.Game || e.UTC);
 console.log('新执行器启动：', starts.length ? starts.join(', ') : '无（开关可能没开）');
-for (const e of events.filter(e => e.Kind === 'laneHookRules')) console.log('规则同步：', e.UTC, JSON.stringify(e.Data));
+for (const e of events.filter(e => e.Kind === 'laneHookRules')) console.log('规则同步：', e.Game || e.UTC, JSON.stringify(e.Data));
 
 const exited = traces.filter(t => t.End === '驶出');
 const other = traces.filter(t => t.End !== '驶出');
@@ -78,7 +78,7 @@ if (kerb.length) {
 
 // Jam relief on monitored roads (0.2.87+): released heads, why, and how many vehicles behind were unlocked.
 const count = (list, key) => { const m = {}; for (const x of list) { const k = key(x); m[k] = (m[k] || 0) + 1; } return JSON.stringify(m); };
-for (const e of events.filter(e => e.Kind === 'laneJamRoads')) console.log('监测路段同步：', e.UTC, JSON.stringify(e.Data));
+for (const e of events.filter(e => e.Kind === 'laneJamRoads')) console.log('监测路段同步：', e.Game || e.UTC, JSON.stringify(e.Data));
 const jams = events.filter(e => e.Kind === 'laneJam').map(e => e.Data);
 const followerBy = new Map(events.filter(e => e.Kind === 'laneJamFollowers').map(e => [e.Data.Id, e.Data.Followers]));
 console.log(`\n拥堵疏导：头车放弃转弯直行 ${jams.length} 次`);
@@ -136,4 +136,12 @@ for (const name of ['RoadLaneLock.log', 'Player.log', 'Modding.log']) {
   if (!fs.existsSync(f)) continue;
   const hits = fs.readFileSync(f, 'utf8').split('\n').filter(l => /exception|error/i.test(l) && /RoadLaneLock|LaneHook/i.test(l));
   if (hits.length) { console.log(`\n${name} 相关错误 ${hits.length} 条（前 10）：`); hits.slice(0, 10).forEach(l => console.log('  ', l.slice(0, 300))); }
+}
+
+// G52/G53/G51: crossing closures, transit month turns and button anchor shifts, in game time.
+for (const [kind, label] of [['transitMonth', '公交月份翻页'], ['crossingReroute', '禁止过街改道'], ['crossingLeak', '禁止过街抽查'], ['anchorShift', '按钮锚点移动']]) {
+  const list = events.filter(e => e.Kind === kind);
+  if (!list.length) continue;
+  console.log(`\n${label}（${list.length} 条）：`);
+  for (const e of list.slice(-12)) console.log('  ', e.Game || e.UTC, JSON.stringify(e.Data));
 }

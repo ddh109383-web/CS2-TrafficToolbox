@@ -26,12 +26,15 @@ namespace RoadLaneLock
   // Closing driveway lanes for the double yellow line also re-plans cars already routed through them.
   [SettingsUISection(Section,Group)]
   public bool DoubleYellowReroute{get;set;}=true;
+  // Closing crossings for 禁止行人过街 also re-plans people already routed across them.
+  [SettingsUISection(Section,Group)]
+  public bool CrossingReroute{get;set;}=true;
   // Translation entry for players: export a template, open the folder where <locale>.json files go.
   [SettingsUIButton,SettingsUISection(Section,LanguageGroup)]
   public bool ExportTranslation{set{var path=L.ExportTemplate();if(path!=null){Mod.Log.Info("翻译模板已导出："+path);L.OpenFolder();}}}
   [SettingsUIButton,SettingsUISection(Section,LanguageGroup)]
   public bool OpenLanguageFolder{set{L.OpenFolder();L.Refresh(true);}}
-  public override void SetDefaults(){HookExecutor=false;AutoOpenTransit=true;SyncNativeLine=true;ClearParkedOnBan=true;DoubleYellowReroute=true;}
+  public override void SetDefaults(){HookExecutor=false;AutoOpenTransit=true;SyncNativeLine=true;ClearParkedOnBan=true;DoubleYellowReroute=true;CrossingReroute=true;}
  }
 
  // Settings page text for one game language, from the same tables as the panel (source = Simplified Chinese).
@@ -57,6 +60,8 @@ namespace RoadLaneLock
     {setting.GetOptionLabelLocaleID(nameof(Setting.ClearParkedOnBan)),T("开启禁停时清走已停车辆")},
     {setting.GetOptionDescLocaleID(nameof(Setting.ClearParkedOnBan)),T("开启禁止路边停车后，把这段路边已经停着的车直接清走（和原版删除车辆一样）；读档后也会对已禁停路段清一次。")},
     {setting.GetOptionLabelLocaleID(nameof(Setting.DoubleYellowReroute)),T("双黄线封闭后让车辆改道")},
+    {setting.GetOptionLabelLocaleID(nameof(Setting.CrossingReroute)),T("禁止过街后让行人改道")},
+    {setting.GetOptionDescLocaleID(nameof(Setting.CrossingReroute)),T("路口新关闭人行横道时，已经规划好要从这里过马路的行人立即重新寻路，不再横穿。")},
     {setting.GetOptionDescLocaleID(nameof(Setting.DoubleYellowReroute)),T("双黄线新封住出入口车道时，已经规划好要走这些车道的车辆立即重新寻路，不再压线驶过。")},
     {setting.GetOptionLabelLocaleID(nameof(Setting.HookExecutor)),T("新执行器（测试）")},
     {setting.GetOptionDescLocaleID(nameof(Setting.HookExecutor)),T("开启后不再替换原版车辆导航，改为在原版导航前锁定车道，并按完整路线选择入口车道。旧执行器停用；绕行、市政保底暂不可用。逐车诊断写入 Logs/RoadLaneLock-events.jsonl。")},

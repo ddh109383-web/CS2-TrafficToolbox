@@ -24,10 +24,28 @@ namespace RoadLaneLock
   internal static string SnapshotPath=>Path.Combine(Folder,"RoadLaneLock-diag.json");
   internal static string EventPath=>Path.Combine(Folder,"RoadLaneLock-events.jsonl");
   static readonly object gate=new object();
+  // G53: the in-game date and time as the toolbar shows it ("2031-04 08:15 d96" = year, month, clock,
+  // game day), kept fresh from the main thread so any event can carry it.
+  internal static volatile string GameTime;
+  static float nextGameTime;
+  internal static void TickGameTime(Unity.Entities.World world)
+  {
+   if(UnityEngine.Time.unscaledTime<nextGameTime)return;
+   nextGameTime=UnityEngine.Time.unscaledTime+.5f;
+   try{
+    var time=world?.GetExistingSystemManaged<Game.Simulation.TimeSystem>();
+    var sim=world?.GetExistingSystemManaged<Game.Simulation.SimulationSystem>();
+    if(time==null||sim==null){GameTime=null;return;}
+    int month=Unity.Mathematics.math.clamp((int)(time.normalizedDate*12f)+1,1,12);
+    int minutes=(int)(time.normalizedTime*1440f)%1440;
+    int day=(int)(sim.frameIndex/(uint)Game.Simulation.TimeSystem.kTicksPerDay);
+    GameTime=time.year+"-"+month.ToString("00")+" "+(minutes/60).ToString("00")+":"+(minutes%60).ToString("00")+" d"+day;
+   }catch{GameTime=null;}
+  }
   internal static void Event(string kind,object data=null)
   {
    try{
-    var line=JsonConvert.SerializeObject(new {UTC=DateTime.UtcNow.ToString("o"),Version=Mod.Version,Kind=kind,Data=data});
+    var line=JsonConvert.SerializeObject(new {UTC=DateTime.UtcNow.ToString("o"),Game=GameTime,Version=Mod.Version,Kind=kind,Data=data});
     lock(gate){
      var path=EventPath;var info=new FileInfo(path);
      if(info.Exists&&info.Length>EventLimit){var old=Path.Combine(Folder,"RoadLaneLock-events.1.jsonl");if(File.Exists(old))File.Delete(old);File.Move(path,old);}

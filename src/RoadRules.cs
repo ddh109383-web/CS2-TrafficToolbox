@@ -17,7 +17,7 @@ namespace RoadLaneLock
  // Chosen roads/nodes are saved as mod system data. Every lane change is withdrawn before the city is
  // saved and put back afterwards, so the save never carries modified lanes (same as kerb parking bans).
  //  - Speed limit: CarLane.m_SpeedLimit of the road's car lanes (vehicles and pathfinding both read it).
- //  - Lane bans (分道): per lane, the vehicle kinds that may not use it. Bicycles: the game's own
+ //  - Lane bans (限行): per lane, the vehicle kinds that may not use it. Bicycles: the game's own
  //    ForbidBicycles lane flag. Cars, taxis, buses, trucks, service vehicles: the lane hook (LaneHookSystem).
  //  - Double yellow: building access lanes that cross the centre line get the game's Forbidden flag
  //    (no left turn in or out across oncoming traffic, no mid-block U-turn through a driveway), and plain
@@ -28,14 +28,14 @@ namespace RoadLaneLock
  {
   internal readonly Dictionary<Entity,int> Speed=new Dictionary<Entity,int>();          // road -> km/h
   internal readonly HashSet<Entity> NoBikes=new HashSet<Entity>();                       // old saves only: turned into bicycle bans on every lane
-  // 分道: vehicle kinds banned per lane. road -> (direction*16 + index from the kerb) -> banned kinds.
+  // 限行: vehicle kinds banned per lane. road -> (direction*16 + index from the kerb) -> banned kinds.
   internal readonly Dictionary<Entity,Dictionary<int,byte>> LaneBans=new Dictionary<Entity,Dictionary<int,byte>>();
   internal readonly HashSet<Entity> DoubleYellow=new HashSet<Entity>();
   internal readonly HashSet<Entity> NoCrossing=new HashSet<Entity>();                    // nodes
   internal int Revision{get;private set;}
   internal bool Suspended;
 
-  // Vehicle kinds of the 分道 rule. Bicycles use the game's own lane flag; the others the lane hook.
+  // Vehicle kinds of the 限行 rule. Bicycles use the game's own lane flag; the others the lane hook.
   // Whole-direction bans: bicycles through the game's ForbidBicycles flag; private cars through the game's
   // bus-lane flag (PublicOnly = the pathfinder's ForbidPrivateTraffic), which keeps out trucks and motorbikes
   // too, so a whole-direction car ban takes them along. Other kinds always keep one lane per direction.
@@ -341,6 +341,55 @@ namespace RoadLaneLock
    return count;
   }
 
+  // G52: walkers whose remaining route uses a crossing we just closed plan again from where they are.
+  readonly List<Entity> newlyClosed=new List<Entity>();
+  readonly Dictionary<Entity,Entity> keptWalkways=new Dictionary<Entity,Entity>();
+  int RerouteWalkers(List<Entity> lanes)
+  {
+   var set=new HashSet<Entity>(lanes);int count=0;
+   using var q=EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Game.Creatures.Human>(),ComponentType.ReadWrite<PathOwner>(),ComponentType.ReadOnly<PathElement>());
+   using var people=q.ToEntityArray(Unity.Collections.Allocator.Temp);
+   foreach(var p in people)
+   {
+    var owner=EntityManager.GetComponentData<PathOwner>(p);
+    if((owner.m_State&(PathFlags.Pending|PathFlags.Obsolete|PathFlags.Failed))!=0)continue;
+    // Someone already on the crossing finishes crossing.
+    if(EntityManager.HasComponent<Game.Creatures.HumanCurrentLane>(p)&&set.Contains(EntityManager.GetComponentData<Game.Creatures.HumanCurrentLane>(p).m_Lane))continue;
+    var path=EntityManager.GetBuffer<PathElement>(p,true);
+    bool hit=false;
+    for(int i=owner.m_ElementIndex;i<path.Length&&!hit;i++)hit=set.Contains(path[i].m_Target);
+    if(!hit)continue;
+    owner.m_State|=PathFlags.Obsolete;EntityManager.SetComponentData(p,owner);count++;
+   }
+   return count;
+  }
+  // G52 check: every 30 s, who is standing on a closed crossing, or on a walkway we left open inside a
+  // closed junction, and whether their route was planned before (still lists the lane) or after.
+  float nextLeakSample;
+  void SampleCrossingLeak()
+  {
+   if(crossingOwned.Count==0||UnityEngine.Time.unscaledTime<nextLeakSample)return;
+   nextLeakSample=UnityEngine.Time.unscaledTime+30f;
+   int onClosed=0,onKept=0,obsolete=0;var byNode=new SortedDictionary<int,int>();var flags=new SortedDictionary<string,int>();
+   using var q=EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Game.Creatures.Human>(),ComponentType.ReadOnly<Game.Creatures.HumanCurrentLane>());
+   using var people=q.ToEntityArray(Unity.Collections.Allocator.Temp);
+   foreach(var p in people)
+   {
+    var lane=EntityManager.GetComponentData<Game.Creatures.HumanCurrentLane>(p).m_Lane;
+    bool closed=crossingOwned.ContainsKey(lane),kept=!closed&&keptWalkways.ContainsKey(lane);
+    if(!closed&&!kept)continue;
+    if(closed)onClosed++;else onKept++;
+    var node=closed?(wantCrossing.TryGetValue(lane,out var n1)?n1:Entity.Null):keptWalkways[lane];
+    byNode[node.Index]=byNode.TryGetValue(node.Index,out int c)?c+1:1;
+    var key=(EntityManager.HasComponent<PedestrianLane>(lane)?EntityManager.GetComponentData<PedestrianLane>(lane).m_Flags.ToString():"?")+(closed?" 已关":" 保留");
+    flags[key]=flags.TryGetValue(key,out int f)?f+1:1;
+    if(EntityManager.HasComponent<PathOwner>(p)&&(EntityManager.GetComponentData<PathOwner>(p).m_State&PathFlags.Obsolete)!=0)obsolete++;
+   }
+   if(onClosed+onKept==0)return;
+   Diagnostics.Event("crossingLeak",new{OnClosed=onClosed,OnKept=onKept,Replanning=obsolete,Nodes=byNode,Lanes=flags});
+   Mod.Log.Info("禁止过街抽查：已关横道上 "+onClosed+" 人，路口内保留的人行道上 "+onKept+" 人");
+  }
+
   // Does a walkway in a junction run across one of the junction's roads (ends on opposite sides of
   // the road's centre line)?
   bool CrossesRoad(Entity node,Entity lane)
@@ -468,7 +517,7 @@ namespace RoadLaneLock
      CrossingAccessLanes(road,scratch);foreach(var l in scratch)if(Usable(l))wantForbid.Add(l);
      DrivewayCrossingLanes(road,scratch);foreach(var l in scratch)if(Usable(l))wantForbid.Add(l);
     }
-   CrossingNodes(nodes);
+   CrossingNodes(nodes);keptWalkways.Clear();
    foreach(var node in nodes)
    {
     if(!Usable(node)||!EntityManager.HasBuffer<SubLane>(node))continue;
@@ -481,7 +530,7 @@ namespace RoadLaneLock
      // Any other non-sidewalk walkway in the junction that crosses one of its roads (unmarked
      // crossings over the road surface).
      if(!crossing&&(flags&PedestrianLaneFlags.SideConnection)==0)crossing=CrossesRoad(node,lane);
-     if(crossing)wantCrossing[lane]=node;
+     if(crossing)wantCrossing[lane]=node;else keptWalkways[lane]=node;
     }
    }
    if(nodes.Count!=lastCrossingNodes){lastCrossingNodes=nodes.Count;LogCrossingLanes();}
@@ -514,13 +563,21 @@ namespace RoadLaneLock
    // Crossings.
    stale.Clear();foreach(var lane in crossingOwned.Keys)if(!wantCrossing.ContainsKey(lane))stale.Add(lane);
    foreach(var lane in stale){RestoreCrossing(lane);crossingOwned.Remove(lane);}
+   newlyClosed.Clear();
    foreach(var pair in wantCrossing)
    {
     var data=EntityManager.GetComponentData<PedestrianLane>(pair.Key);
     if(!crossingOwned.ContainsKey(pair.Key))crossingOwned[pair.Key]=data.m_AccessRestriction;
     if(data.m_AccessRestriction==pair.Value)continue;
-    data.m_AccessRestriction=pair.Value;EntityManager.SetComponentData(pair.Key,data);Dirty(pair.Key);
+    data.m_AccessRestriction=pair.Value;EntityManager.SetComponentData(pair.Key,data);Dirty(pair.Key);newlyClosed.Add(pair.Key);
    }
+   // G52: people who planned their walk before the crossing closed would still use it; they plan again.
+   if(newlyClosed.Count>0&&(Mod.Settings==null||Mod.Settings.CrossingReroute))
+   {
+    int moved=RerouteWalkers(newlyClosed);
+    if(moved>0){Diagnostics.Event("crossingReroute",new{Lanes=newlyClosed.Count,People=moved});Mod.Log.Info("禁止过街新封 "+newlyClosed.Count+" 条横道，"+moved+" 人改道");}
+   }
+   SampleCrossingLeak();
   }
 
   // G27: the game's NA road prefabs carry their speed number as sub-objects ("NA LaneMarkings Speed55").

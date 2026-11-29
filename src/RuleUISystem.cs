@@ -48,7 +48,7 @@ namespace RoadLaneLock
   private int ticks;
   private ValueBinding<string> pose,strings;
   private string lastPose;
-  private Entity anchorRoad,previewRoad;
+  private Entity anchorRoad,previewRoad,anchorCacheRoad;
   private byte previewDirection;
   private RoadPickTool.Anchor? first,second;
   private static object Project(RoadPickTool.Anchor? anchor,UnityEngine.Camera camera)
@@ -143,7 +143,7 @@ namespace RoadLaneLock
    r=JsonConvert.DeserializeObject<Request>(json);
    return r!=null&&r.Session==session&&r.Index==e.Index&&r.Version==e.Version&&RoadInspector.IsRoad(EntityManager,e);
   }
-  protected override void OnUpdate(){picker.Tick();runtime.Executor.SampleTurnClock();
+  protected override void OnUpdate(){Diagnostics.TickGameTime(World);picker.Tick();runtime.Executor.SampleTurnClock();
    // The game language changed: push the new text table and rebuild text made on this side.
    if(L.Refresh()){strings.Update(L.UiJson());last=null;trafficCache=null;}
    // Any other page (or closing) takes the picker out of junction mode.
@@ -257,8 +257,20 @@ namespace RoadLaneLock
    int mask=valid?runtime.Executor.DirectionMask(e):0;
    anchorRoad=valid&&picker.Active?e:Entity.Null;
    parkingAnchor=anchorRoad!=Entity.Null?ParkingAnchor(e):null;
-   first=anchorRoad!=Entity.Null?picker.FindAnchor(e,1):null;
-   second=anchorRoad!=Entity.Null?picker.FindAnchor(e,2):null;
+   // G51: the direction buttons stay where they were first placed on this road. Toggling monitoring
+   // can rebuild the road's lanes, and a fresh average then lands a few metres along the road, so the
+   // button ran away from under the mouse. Recomputed only for another road (or when one was missing).
+   var freshFirst=anchorRoad!=Entity.Null?picker.FindAnchor(e,1):null;
+   var freshSecond=anchorRoad!=Entity.Null?picker.FindAnchor(e,2):null;
+   if(anchorRoad==Entity.Null||anchorRoad!=anchorCacheRoad){first=freshFirst;second=freshSecond;anchorCacheRoad=anchorRoad;}
+   else
+   {
+    float Shift(RoadPickTool.Anchor? a,RoadPickTool.Anchor? b)=>a.HasValue&&b.HasValue?math.distance(a.Value.Center,b.Value.Center):0f;
+    float s1=Shift(first,freshFirst),s2=Shift(second,freshSecond);
+    if(s1>1f||s2>1f)Diagnostics.Event("anchorShift",new{RoadId=anchorRoad.Index,Road=RoadName(anchorRoad),First=s1,Second=s2,Monitor=monitorOpen});
+    if(!first.HasValue)first=freshFirst;if(!second.HasValue)second=freshSecond;
+    if(!freshFirst.HasValue)first=null;if(!freshSecond.HasValue)second=null;
+   }
    var controls=new[]{first.HasValue?new {Direction=1,On=(mask&1)!=0}:null,second.HasValue?new {Direction=2,On=(mask&2)!=0}:null};
    if(e!=describedRoad){describedRoad=e;description=RoadRuleService.Describe(EntityManager,e);}
    bool laneView=picker.Active&&!parkingOpen&&!monitorOpen&&!viewingVehicles&&!transitOpen&&!junctionOpen;

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Security.Cryptography;
 using Colossal.IO.AssetDatabase;
@@ -11,7 +11,7 @@ namespace RoadLaneLock
  public sealed class Mod:IMod
  {
   internal static readonly ILog Log=LogManager.GetLogger("RoadLaneLock").SetShowsErrorsInUI(false);
-  internal const string Version="0.3.12-alpha";
+  internal const string Version="0.3.13-alpha";
   internal static bool SupportedGame;
   internal static Setting Settings;
   private RuntimeCoordinator coordinator;

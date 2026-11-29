@@ -26,11 +26,11 @@ assert.match(text(render()),/正在统计全城交通/);assert.doesNotMatch(text
 state.Traffic={Moving:3482,Parked:900,Flow:72,Bottlenecks:2,Kinds:[{Name:'私家车',Count:2000},{Name:'出租',Count:500},{Name:'货车',Count:400},{Name:'公交',Count:300},{Name:'市政/紧急',Count:200},{Name:'其他',Count:82}],
  Spots:[{Id:'5/1',Name:'溪谷街',Flow:18,Bottleneck:true,Monitored:true,Queue:11},{Id:'6/2',Name:'银座街 × 江心大道 路口',Flow:34,Bottleneck:true,Monitored:false,Queue:0},{Id:'7/1',Name:'沙洲南路',Flow:47,Bottleneck:false,Monitored:false,Queue:0}],FlowTrend:[80,76,72],BottleneckTrend:[1,2,2],Jams:3,LiveCars:100,Standing:25,FlowHourAgo:70,Managed:3,ManagedRed:1,
  History:{Points:[{H:-2,F:80,J:1},{H:-1,F:60,J:2},{H:0,F:66,J:2}],Markers:[{H:-1.5,Text:'溪谷街 · 拥堵疏导 开'}]}};
-state.Traffic.Spots[0].Usage={Total:40,Kinds:[{Name:'私家车',Pct:50},{Name:'货车',Pct:30}],Known:38,Near:30,Far:70,FarTrucks:80,Suggest:'路过的货车占这条路货车的 80% · 建议：分道禁货车，让它们走干道',CanApply:true};
+state.Traffic.Spots[0].Usage={Total:40,Kinds:[{Name:'私家车',Pct:50},{Name:'货车',Pct:30}],Known:38,Near:30,Far:70,FarTrucks:80,Suggest:'路过的货车占这条路货车的 80% · 建议：限行禁货车，让它们走干道',CanApply:true};
 {const t=text(render());assert.match(t,/交通信息/);assert.match(t,/实时 · 每 5 秒/);assert.match(t,/3,482|3482/);assert.match(t,/72%/);assert.match(t,/2 处/);assert.match(t,/私家车 57%/);
  assert.match(t,/流速 18% · 排队 11 辆/);assert.match(t,/原版堵点/);assert.match(t,/监测中/);assert.match(t,/缓行/);
  assert.match(t,/行驶 75% · 停着 25%/);assert.match(t,/1 小时前 70% →/);assert.match(t,/疏导路段 3 段 · 1 段红/);assert.match(t,/谁在用这条路/);assert.doesNotMatch(t,/只是路过/);}
-{const find=n=>!n||typeof n!=='object'?[]:[...(n.props?.role==='button'&&text(n)==='谁在用这条路 ›'?[n]:[]),...(n.children||[]).flatMap(find)];const b=find(render())[0];assert.ok(b,'usage toggle');b.props.onClick({stopPropagation(){}});}{const t=text(render());assert.match(t,/近 10 分钟 · 40 辆/);assert.match(t,/只是路过70%/);assert.match(t,/建议：分道禁货车/);}
+{const find=n=>!n||typeof n!=='object'?[]:[...(n.props?.role==='button'&&text(n)==='谁在用这条路 ›'?[n]:[]),...(n.children||[]).flatMap(find)];const b=find(render())[0];assert.ok(b,'usage toggle');b.props.onClick({stopPropagation(){}});}{const t=text(render());assert.match(t,/近 10 分钟 · 40 辆/);assert.match(t,/只是路过70%/);assert.match(t,/建议：限行禁货车/);}
 {const b=buttons(render()).find(b=>b.props['aria-label']==='定位 溪谷街');b.props.onMouseEnter();assert.deepEqual(events.at(-1),['RoadLaneLock','hoverTraffic','5/1']);b.props.onMouseLeave();assert.deepEqual(events.at(-1),['RoadLaneLock','hoverTraffic','']);}
 click('定位 溪谷街');assert.deepEqual(events.at(-1),['RoadLaneLock','focusTraffic','5/1']);
 assert.doesNotMatch(text(render()),/车辆 ID 568940\/7/);click('车辆明细与趋势');{const t=text(render());assert.match(t,/车辆 ID 568940\/7/);assert.match(t,/停着的车900 辆/);assert.match(t,/本局拥堵疏导 3 次/);assert.match(t,/流速走势/);assert.match(t,/溪谷街 · 拥堵疏导 开/);}click('车辆明细与趋势');
@@ -216,7 +216,7 @@ console.log('PASS: parking state, P/slash icons, independent commands, stale pos
 state={ToolActive:true,Picking:false,Valid:true,Session:'rules',Index:61,Version:2,RoadName:'沙洲大道',Controls:[{Direction:1,On:true},{Direction:2,On:false}],SavedCount:1,Description:{RealLanes:5,Start:1,End:2},
  LaneTab:'lane',LaneRules:{Speed:40,DefaultSpeed:60,DoubleYellow:false,TwoWay:true,BannedLanes:1,Bans:[{Direction:1,Toward:'越海路',Lanes:[0,8,0]},{Direction:2,Toward:'溪谷街',Lanes:[0,0]}],Active:{Lane:true,Speed:true,Yellow:false,Truck:true}}};
 pose={Session:'rules',Index:61,Version:2,First:{X:.4,Y:.5,Angle:90},Second:{X:.6,Y:.5,Angle:-90},Mid:{X:.5,Y:.5}};
-{const tabs=buttons(render()).filter(b=>b.props.role==='tab'&&['变道','限速','车种','双黄线','分道'].includes(text(b)));assert.equal(tabs.length,4);
+{const tabs=buttons(render()).filter(b=>b.props.role==='tab'&&['变道','限速','车种','双黄线','限行'].includes(text(b)));assert.equal(tabs.length,4);
  assert.deepEqual(tabs.map(b=>b.props['data-active']),['1','1','0','1']);}
 assert.match(text(render()),/5 车道/);
 {const badges=buttons(render()).filter(b=>b.props.className==='rll-badge2').map(b=>b.props['data-kind']);assert.deepEqual(badges,['speed','truck']);}
@@ -227,7 +227,7 @@ click('降低');assert.equal(JSON.parse(events.at(-1)[2]).Value,30);
 {const badges=buttons(render()).filter(b=>b.props.className==='rll-badge2').map(b=>b.props['data-kind']);assert.deepEqual(badges,['lane','truck']);}
 state.LaneTab='yellow';assert.match(text(render()),/未设双黄线/);assert.ok(!buttons(render()).some(b=>b.props.className==='rll-dircap'));assert.match(text(render()),/点路面中间的按钮画双黄线/);buttons(render()).find(b=>b.props.className==='rll-rulepin').props.onClick({stopPropagation(){}});assert.equal(events.at(-1)[1],'setDoubleYellow');
 state.LaneRules.TwoWay=false;assert.match(text(render()),/单行道没有对向车道/);state.LaneRules.TwoWay=true;
-// 分道: a row of vehicle buttons on each lane of the map; a click bans or allows that kind on that lane.
+// 限行: a row of vehicle buttons on each lane of the map; a click bans or allows that kind on that lane.
 // Each kind has its own spot on the lane (K), projected separately.
 const spotsAt=(x,y)=>Array.from({length:7},(_,k)=>({X:x+k*.03,Y:y}));
 state.LaneTab='truck';pose.Lanes=[{D:1,I:0,P:{X:.45,Y:.40,Angle:0},K:spotsAt(.3,.40)},{D:1,I:1,P:{X:.45,Y:.52,Angle:0},K:spotsAt(.3,.52)},{D:2,I:0,P:{X:.6,Y:.5,Angle:90},K:spotsAt(.3,.64)}];
@@ -235,7 +235,7 @@ state.LaneTab='truck';pose.Lanes=[{D:1,I:0,P:{X:.45,Y:.40,Angle:0},K:spotsAt(.3,
  const kinds=buttons(render()).filter(b=>b.props.className==='rll-kindbtn rll-kindspot');assert.equal(kinds.length,21);assert.equal(kinds.filter(b=>b.props['data-banned']==='1').length,1);}
 click('货车 · 已禁止');{const e=JSON.parse(events.at(-1)[2]);assert.equal(events.at(-1)[1],'setLaneBan');assert.equal(e.Direction,1);assert.equal(e.Lane,1);assert.equal(e.Value,8);assert.equal(e.Enable,false);}
 click('自行车 · 可通行');{const e=JSON.parse(events.at(-1)[2]);assert.equal(e.Value,32);assert.equal(e.Enable,true);}
-{const saved=pose.Lanes;pose.Lanes=[{D:1,I:0,P:{X:.5,Y:.5},K:spotsAt(.5,.5).map((q,k)=>({X:.5+k*.002,Y:.5}))},{D:1,I:1,P:{X:.5,Y:.51},K:spotsAt(.5,.51)}];click('拉近设置分道 ›');assert.equal(events.at(-1)[1],'zoomSelectedRoad');pose.Lanes=saved;}
+{const saved=pose.Lanes;pose.Lanes=[{D:1,I:0,P:{X:.5,Y:.5},K:spotsAt(.5,.5).map((q,k)=>({X:.5+k*.002,Y:.5}))},{D:1,I:1,P:{X:.5,Y:.51},K:spotsAt(.5,.51)}];click('拉近设置限行 ›');assert.equal(events.at(-1)[1],'zoomSelectedRoad');pose.Lanes=saved;}
 state.LaneRules.Notice='每个方向至少留一条车道给货车';assert.match(text(render()),/每个方向至少留一条车道给货车/);delete state.LaneRules.Notice;delete pose.Lanes;
 console.log('PASS: lane rules switcher, per-rule cards, speed slider, double yellow, lane bans per vehicle kind and badges');// 路口规则.
 state={ToolActive:true,JunctionOpen:true,Picking:true,Valid:false,Session:'jn',Junction:{Selected:false,HoverName:'沙洲大道与越海路路口',List:[]}};

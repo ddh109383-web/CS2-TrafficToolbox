@@ -60,7 +60,7 @@ namespace RoadLaneLock
     Publish();
    }));
    AddBinding(new TriggerBinding<string>("RoadLaneLock","setDoubleYellow",json=>{if(ReadChange(json,out var c,out var road)){Rules.SetDoubleYellow(road,c.Enable);NoteEffect(road,"双黄线",c.Enable);Publish();}}));
-   // 分道: Value = one vehicle kind bit (RoadRules.Kinds), Enable = banned.
+   // 限行: Value = one vehicle kind bit (RoadRules.Kinds), Enable = banned.
    AddBinding(new TriggerBinding<string>("RoadLaneLock","setLaneBan",json=>{
     if(!ReadChange(json,out var c,out var road)||(c.Direction!=1&&c.Direction!=2)||c.Lane<0||c.Lane>15||c.Value<1||c.Value>255)return;
     var refused=Rules.SetLaneBan(road,c.Direction,c.Lane,(byte)c.Value,c.Enable);
@@ -71,7 +71,7 @@ namespace RoadLaneLock
      {
       laneNotice=L.T("整段禁私家车：原版寻路会绕开这个方向；货车、摩托车也一并禁行");
       laneNoticeUntil=UnityEngine.Time.unscaledTime+6f;
-      NoteEffect(road,"分道",true);
+      NoteEffect(road,"限行",true);
      }
      else
      {
@@ -79,7 +79,7 @@ namespace RoadLaneLock
       laneNoticeUntil=UnityEngine.Time.unscaledTime+4f;
      }
     }
-    else{laneNotice=null;NoteEffect(road,"分道",Rules.LaneBans.ContainsKey(road));}
+    else{laneNotice=null;NoteEffect(road,"限行",Rules.LaneBans.ContainsKey(road));}
     Publish();
    }));
    AddBinding(new TriggerBinding("RoadLaneLock","showJunction",()=>{TakeStats();parkingOpen=false;monitorOpen=false;transitOpen=false;viewingVehicles=false;picker.BeginNodes();junctionOpen=true;Publish();}));
@@ -184,7 +184,7 @@ namespace RoadLaneLock
   {
    var buffer=World.GetOrCreateSystemManaged<Game.Rendering.OverlayRenderSystem>().GetBuffer(out var writer);
    writer.Complete();
-   var blue=new UnityEngine.Color32(83,147,219,220);
+   var blue=new UnityEngine.Color32(154,127,230,225);
    foreach(var road in RangeRoads())
     if(EntityManager.HasComponent<EdgeGeometry>(road))
     {
@@ -262,7 +262,22 @@ namespace RoadLaneLock
     Active=new{Lane=mask!=0,Speed=speed>0,Yellow=r.DoubleYellow.Contains(road),Truck=r.LaneBans.ContainsKey(road)}};
   }
 
-  // Screen points for the 分道 buttons: the middle of each lane of the chosen road.
+  // Screen points for the 限行 buttons on each lane of the chosen road. G49: not fixed at the lane's middle,
+  // which leaves the screen when zoomed in close; the icons sit around the lane's visible point nearest the
+  // screen centre, and a lane is skipped only when none of it is in view.
+  static float VisibleT(Bezier4x3 c,UnityEngine.Camera camera,float lo,float hi)
+  {
+   float bestT=-1,bestD=float.MaxValue;
+   for(int k=0;k<=18;k++)
+   {
+    float t=math.lerp(lo,hi,k/18f);
+    var v=camera.WorldToViewportPoint(MathUtils.Position(c,t));
+    if(v.z<=0||v.x<.04f||v.x>.96f||v.y<.04f||v.y>.96f)continue;
+    float d=(v.x-.5f)*(v.x-.5f)+(v.y-.5f)*(v.y-.5f);
+    if(d<bestD){bestD=d;bestT=t;}
+   }
+   return bestT;
+  }
   object LaneAnchors(Entity road,UnityEngine.Camera camera)
   {
    if(camera==null||!RoadInspector.IsRoad(EntityManager,road))return null;
@@ -275,15 +290,19 @@ namespace RoadLaneLock
      Entity longest=Entity.Null;float best=-1;
      foreach(var lane in groups[i]){float l=EntityManager.GetComponentData<Curve>(lane).m_Length;if(l>best){best=l;longest=lane;}}
      var c=EntityManager.GetComponentData<Curve>(longest).m_Bezier;
-     var p=MathUtils.Position(c,.5f);
-     var point=Project(new RoadPickTool.Anchor{Center=p,Ahead=p+math.normalizesafe(MathUtils.Tangent(c,.5f))*5f},camera);
-     // One spot per vehicle kind, laid along the lane centre line around its middle (about 4 m apart),
-     // each projected on its own so the icons sit on the road and follow the camera's perspective.
+     // One spot per vehicle kind, laid along the lane centre line (about 4 m apart) around the visible
+     // point nearest the screen centre, each projected on its own so the icons follow the perspective.
      int n=RoadRules.Kinds.Length;float step=math.min(4f,best*.9f/n);
+     float half=math.min(.45f,(n-1)*.5f*step/math.max(best,1f));
+     float tc=VisibleT(c,camera,math.max(.05f,half),math.min(.95f,1f-half));
+     if(tc<0)tc=VisibleT(c,camera,.02f,.98f);
+     if(tc<0)continue;
+     var p=MathUtils.Position(c,tc);
+     var point=Project(new RoadPickTool.Anchor{Center=p,Ahead=p+math.normalizesafe(MathUtils.Tangent(c,tc))*5f},camera);
      var spots=new object[n];
      for(int k=0;k<n;k++)
      {
-      float t=math.clamp(.5f+(k-(n-1)*.5f)*step/math.max(best,1f),.02f,.98f);
+      float t=math.clamp(tc+(k-(n-1)*.5f)*step/math.max(best,1f),.02f,.98f);
       var q=MathUtils.Position(c,t);
       spots[k]=Project(new RoadPickTool.Anchor{Center=q,Ahead=q+math.normalizesafe(MathUtils.Tangent(c,t))*5f},camera);
      }
@@ -359,7 +378,7 @@ namespace RoadLaneLock
     buffer.DrawCircle(color,new UnityEngine.Color32(color.r,color.g,color.b,30),1.1f,0,new float2(0,1),EntityManager.GetComponentData<Node>(node).m_Position,size);
    }
    Ring(picker.HoveredNode,new UnityEngine.Color32(255,255,255,150),26f);
-   Ring(picker.SelectedNode,new UnityEngine.Color32(112,212,196,240),28f);
+   Ring(picker.SelectedNode,new UnityEngine.Color32(154,127,230,240),28f);
   }
 
   // Map layer of the rule being edited on the 车道规则 page (the lane-change white lines are drawn elsewhere).

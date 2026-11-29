@@ -198,13 +198,13 @@ namespace RoadLaneLock
    int farTruckPct=trucks>0?(int)math.round(trucksFar*100f/trucks):0;
    string suggest=null;
    bool road=EntityManager.HasComponent<Edge>(owner);
-   if(road&&trucks>=5&&counts[2]*100>=15*total&&farTruckPct>=50)suggest=L.F("路过的货车占这条路货车的 {0}% · 建议：分道禁货车，让它们走干道",farTruckPct);
+   if(road&&trucks>=5&&counts[2]*100>=15*total&&farTruckPct>=50)suggest=L.F("路过的货车占这条路货车的 {0}% · 建议：限行禁货车，让它们走干道",farTruckPct);
    return new{Total=total,Kinds=kinds,Known=known,Near=nearPct,Far=known>0?100-nearPct:0,FarTrucks=farTruckPct,Suggest=suggest,CanApply=suggest!=null};
   }
 
   void InitTrafficLive()
   {
-   // "去设置 ›" on a usage suggestion: the 分道 page with that road selected.
+   // "去设置 ›" on a usage suggestion: the 限行 page with that road selected.
    AddBinding(new TriggerBinding<string>("RoadLaneLock","applyUsage",id=>{
     if(!viewingVehicles||!TryParseEntity(id??"",out var road)||!RoadInspector.IsRoad(EntityManager,road))return;
     var center=MathUtils.Position(EntityManager.GetComponentData<Curve>(road).m_Bezier,.5f);

@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 namespace RoadLaneLock
 {
  // Road paint for the 车道规则 rules, so each rule is visible on the road itself:
- //  speed limit = the number painted on every lane; 分道 = crossed pictograms of the banned kinds on each lane
+ //  speed limit = the number painted on every lane; 限行 = crossed pictograms of the banned kinds on each lane
  //  (or the one kind a lane is reserved for); double yellow = two yellow lines on the centre line plus a
  //  no-pedestrian and no-U-turn sign on every lane; closed crossings = a no-pedestrian sign on each lane
  //  driving into the junction, just before the crossing. Signs face the traffic of their lane.
@@ -120,7 +120,7 @@ namespace RoadLaneLock
      float across=math.min(LaneWidth(lane)*.8f,3f);
      float icon=across*.75f;
      if(speedArt!=null&&SpeedRunStart(rules,road,curve,speed))any|=Symbol(drawing,speedArt,curve,.22f,across*.9f,across*1.5f);
-     // 分道: one kind left (motor vehicles) = a reserved lane, its plain pictogram; otherwise each banned kind crossed.
+     // 限行: one kind left (motor vehicles) = a reserved lane, its plain pictogram; otherwise each banned kind crossed.
      byte banned=rules.Banned(road,d,i);
      if(banned!=0)
      {
