@@ -50,10 +50,10 @@ const tr=(s,...a)=>t(s,...a);
 function readState(){readStrings();try{return JSON.parse(useValue(state$))||{};}catch{return {};}}
 const pose$=bindValue('RoadLaneLock','pose','{}');
 // G56: two colour schemes. CSS above is the candy scheme; the vanilla one is derived from it at load
-// (rules re-issued under .rll-theme-vanilla with each colour swapped), and inline colours go through C().
-const themeCommon={"fdfcff":"2c3846","e6e1f7":"232d39","8a6fd8":"3a4654","7f63d4":"1a222c","f6f2fd":"34414f","efe9fb":"3a4756","efe8fb":"3a4756","e7e0f7":"3e4c5c","ece5fc":"1f4a63","fdeef2":"34414f","fbe4eb":"3a4756","f6dbe3":"3a4654","e3dcf5":"3a4654","ddd5f3":"3a4654","d2c7f0":"46566a","c9bdf0":"46566a","d6cdf2":"46566a","2e2550":"e4eaf0","4b4170":"c9d3dc","6c6290":"9fb0c0","8a80ad":"8293a4","3a2e5c":"e4eaf0","7a5fd6":"8fd0f5","6b4fd0":"6fc0ee","9a86d6":"8fd0f5","5b3fc0":"8fd0f5","4b33b0":"8fd0f5","fddcc6":"4a3527","7a3c12":"f5c9a8","e8925a":"d98a55","fdf0b8":"463f22","6e520a":"f0dd8c","d9b52e":"c9a93a","e6f2c6":"38441f","46600f":"cfe39a","cdeedb":"1f4434","1d5f3e":"9fdcbc","f7a1a6":"5a2f36","6e1a24":"f5b3b8","fbd38f":"4f3d1c","6a3a06":"f2cf86","f6dc74":"463f22","5e4606":"f0dd8c","cfe39a":"38441f","3d540c":"cfe39a","a8dfc0":"1f4434","174f33":"9fdcbc","bfe0f7":"1f4a63","174a72":"8fd0f5","fde4e9":"4a2c33","fff3d6":"463f22","f0c77a":"8a6d3f","f0a0a8":"8c4c46","b4373f":"f5a3a3","7a5208":"f1be72","c98512":"f1be72","2fa57a":"79deb7","d9534a":"fa7d70","d97a2b":"f1a45f"};
-const themeText={"ffffff":"0f2533","9a7fe6":"a8dcf8"},themeFill={"ffffff":"34414f","9a7fe6":"232d39"};
-const themeRgba=[["rgba(122,95,214,","rgba(143,208,245,"],["rgba(253,252,255,.97)","rgba(35,45,57,.97)"],["rgba(236,229,252,.97)","rgba(31,74,99,.97)"],["rgba(46,37,80,.55)","rgba(10,14,20,.6)"],["rgba(253,252,255,0.98)","rgba(35,45,57,0.98)"],["rgba(30,20,60,.55)","rgba(0,0,0,.6)"],["rgba(255,255,255,.22)","rgba(255,255,255,.08)"]];
+// (rules re-issued under .rll-theme-vanilla with Obsidian Telemetry dark tones), and inline colours go through C().
+const themeCommon={"fdfcff":"0d121a","e6e1f7":"090d14","8a6fd8":"1e2b3c","7f63d4":"090d14","f6f2fd":"131b26","efe9fb":"192434","efe8fb":"192434","e7e0f7":"1f2d40","ece5fc":"0e2a38","fdeef2":"131b26","fbe4eb":"192434","f6dbe3":"1e2b3c","e3dcf5":"1e2b3c","ddd5f3":"1e2b3c","d2c7f0":"2b3d54","c9bdf0":"2b3d54","d6cdf2":"2b3d54","2e2550":"e6edf5","4b4170":"b8c7d9","6c6290":"7d91a8","8a80ad":"647891","3a2e5c":"e6edf5","7a5fd6":"22d3ee","6b4fd0":"06b6d4","9a86d6":"22d3ee","5b3fc0":"22d3ee","4b33b0":"22d3ee","fddcc6":"2c1b12","7a3c12":"fb923c","e8925a":"f97316","fdf0b8":"281f0e","6e520a":"fbbf24","d9b52e":"f59e0b","e6f2c6":"1c2914","46600f":"a3e635","cdeedb":"0e2922","1d5f3e":"34d399","f7a1a6":"2d151d","6e1a24":"fb7185","fbd38f":"2a1e0e","6a3a06":"fbbf24","f6dc74":"281f0e","5e4606":"fbbf24","cfe39a":"1c2914","3d540c":"a3e635","a8dfc0":"0e2922","174f33":"34d399","bfe0f7":"0e2a38","174a72":"22d3ee","fde4e9":"2b131a","fff3d6":"261d0e","f0c77a":"785316","f0a0a8":"7f2334","b4373f":"fb7185","7a5208":"fbbf24","c98512":"f59e0b","2fa57a":"34d399","d9534a":"f43f5e","d97a2b":"f59e0b"};
+const themeText={"ffffff":"06131c","9a7fe6":"38bdf8"},themeFill={"ffffff":"16202e","9a7fe6":"080c12"};
+const themeRgba=[["rgba(122,95,214,","rgba(34,211,238,"],["rgba(253,252,255,.97)","rgba(13,18,26,.96)"],["rgba(236,229,252,.97)","rgba(14,42,56,.96)"],["rgba(46,37,80,.55)","rgba(6,10,16,.72)"],["rgba(253,252,255,0.98)","rgba(13,18,26,0.97)"],["rgba(30,20,60,.55)","rgba(0,0,0,.72)"],["rgba(255,255,255,.22)","rgba(34,211,238,.12)"]];
 let uiTheme='candy';
 function vanillaHex(hex,prop){const k=hex.slice(1).toLowerCase();const t=(prop==='color'?themeText:themeFill)[k]||themeCommon[k];return t?'#'+t:hex;}
 function vanillaValue(v,prop){for(const [a,b] of themeRgba)v=v.split(a).join(b);return v.replace(/#[0-9a-fA-F]{6}\b/g,x=>vanillaHex(x,prop));}
@@ -71,7 +71,7 @@ const theme$=bindValue('RoadLaneLock','theme','candy');
 let inkC='#3a2e5c',holeC='#ffffff';
 function useTheme(){
  const t=useValue(theme$)||'candy';
- if(uiTheme!==t){uiTheme=t;inkC=t==='vanilla'?'#e4eaf0':C('#3a2e5c');holeC=t==='vanilla'?'#2c3846':C('#ffffff');}
+ if(uiTheme!==t){uiTheme=t;inkC=t==='vanilla'?'#e6edf5':C('#3a2e5c');holeC=t==='vanilla'?'#0d121a':C('#ffffff');}
  if(typeof document!=='undefined'&&document.documentElement)document.documentElement.classList.toggle('rll-theme-vanilla',t==='vanilla');
  return t;
 }
@@ -152,10 +152,10 @@ const panelStyles=`
 .rll-spot-flow{display:flex;align-items:center;margin-top:5rem}.rll-spot-flow i{flex:1;height:5rem;border-radius:3rem;background:#c9bdf0;overflow:hidden;display:flex}.rll-spot-flow b{display:block;height:100%}.rll-spot-flow small{margin-left:8rem;font-size:11rem;color:#4b4170!important}
 .rll-pill[data-tone="red"]{border-color:#f0a0a8;background:#fde4e9;color:#b4373f}
 .rll-tile em{display:block;font-style:normal;font-size:10rem;color:#6c6290;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rll-tile svg{width:34rem;height:34rem}
-.rll-trendbox{margin-top:8rem}.rll-range button{margin-left:4rem;padding:1rem 7rem;border:1rem solid #e3dcf5;border-radius:999rem;background:transparent;color:#6c6290;font-size:11rem}.rll-range button[data-on="1"]{border-color:#6b4fd0;color:#7a5fd6}
-.rll-trendchart{position:relative;height:84rem;margin-top:22rem}.rll-trendchart svg{width:100%;height:84rem;display:block}
-.rll-trendmark{position:absolute;transform:translate(-50%,-100%);margin-top:-2rem;max-width:110rem;padding:0 5rem;border-radius:999rem;background:#fff3d6;color:#f0d37a;font-size:10rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rll-trendaxis,.rll-trendlegend{display:flex;justify-content:space-between;font-size:10rem;color:#6c6290;margin-top:3rem}.rll-trendlegend{justify-content:flex-start}.rll-trendlegend span{margin-right:10rem}
+.rll-trendbox{margin:8rem 0 6rem;padding:10rem 12rem;border:1rem solid #e3dcf5;border-top-color:#c9bdf0;border-radius:12rem;background:#f6f2fd}.rll-trendbox>.rll-listhead{margin-top:0}.rll-range button{margin-left:4rem;padding:2rem 8rem;border:1rem solid #e3dcf5;border-radius:999rem;background:transparent;color:#6c6290;font-size:11rem}.rll-range button[data-on="1"]{border-color:#6b4fd0;background:#ece5fc;color:#7a5fd6}
+.rll-trendchart{position:relative;height:88rem;margin-top:22rem}.rll-trendchart svg{width:100%;height:88rem;display:block}
+.rll-trendmark{position:absolute;transform:translate(-50%,-100%);margin-top:-3rem;max-width:118rem;padding:1rem 6rem;border:1rem solid #f0c77a;border-radius:999rem;background:#fff3d6;color:#7a5208;font-size:10rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rll-trendaxis,.rll-trendlegend{display:flex;justify-content:space-between;font-size:10rem;color:#6c6290;margin-top:4rem}.rll-trendlegend{justify-content:flex-start}.rll-trendlegend span{margin-right:10rem}
 .rll-usage-toggle{margin-top:5rem;align-self:flex-start}
 .rll-usage{display:block;margin-top:6rem;padding-top:6rem;border-top:1rem solid #e3dcf5;cursor:default}.rll-usage small{display:block;font-size:11rem;color:#6c6290}
 .rll-usage-cols{display:flex;margin-top:4rem}.rll-usage-cols>div{flex:1;min-width:0;margin-right:8rem}
@@ -593,7 +593,7 @@ export function fleetGaps(fleet,n){
  placed.forEach((x,i)=>{const ahead=placed[(i+1)%placed.length];gaps.set(x.v.Id,((ahead.p-x.p)%n+n)%n);});
  return gaps;
 }
-const vehicleStates={Moving:['行驶',C('#7a5fd6')],Boarding:['停站',C('#2e2550')],Full:['满载',C('#c98512')],Returning:['回厂',C('#8a80ad')],Disabled:['停运',C('#8a80ad')]};
+const vehicleStates={Moving:['行驶','#7a5fd6'],Boarding:['停站','#2e2550'],Full:['满载','#c98512'],Returning:['回厂','#8a80ad'],Disabled:['停运','#8a80ad']};
 // Closed-loop track: top row left to right, right bend, bottom row right to left, left bend back to stop 1.
 export function loopLayout(n,width){
  const R=34,y0=46,y1=y0+2*R,cx0=44,cx1=Math.max(cx0+40,width-44);
@@ -690,7 +690,8 @@ function RouteDiagram({line,stations,generic,issues,focus:marked}){
   n>0&&h('div',{className:'rll-loop-note'},h('span',null,'环线运行，末站后返回第 1 站'),!cargo&&h('span',null,'竖条为候车人数'),compact&&h('span',null,'站名悬停可见'),topIndex>=0&&h('span',null,'金边为候车最多')),
   fleet.length>0&&h('button',{type:'button',className:'rll-fold rll-fleet-fold','aria-label':'运行车辆','aria-expanded':fleetOpen,onClick:()=>setFleetOpen(!fleetOpen)},'运行车辆 · '+fleet.length+' 辆',actionIcon(false,fleetOpen)),
   fleetOpen&&h('div',{className:'rll-fleet'},...fleet.map(v=>{
-   const [name,tone]=vehicleStates[v.State]||[v.State,C('#6c6290')];
+   const [name,rawTone]=vehicleStates[v.State]||[v.State,'#6c6290'];
+   const tone=C(rawTone,'color');
    const pct=v.Capacity>0?Math.min(100,Math.round(v.Load*100/v.Capacity)):0;
    return h('button',{key:v.Id,type:'button',className:'rll-veh','aria-label':'聚焦车辆 '+v.Code,title:'点击聚焦并打开车辆面板',onMouseEnter:()=>hoverVehicle(v.Id),onMouseLeave:()=>hoverVehicle(''),onClick:()=>focus(v.Id)},
     h('span',{className:'rll-veh-code'},v.Code),
@@ -909,17 +910,70 @@ export function clampPosition(x,y,width,height,viewWidth,viewHeight){
  return {x:Math.max(12,Math.min(x,viewWidth-width-12)),y:Math.max(12,Math.min(y,viewHeight-height-12))};
 }
 let vanillaPanelCache,vanillaTransitCache;
-function vanillaPanelCss(){if(!vanillaPanelCache)vanillaPanelCache=vanillaCss(railStyles+panelStyles)+'\n'+themeSwitchCss;return vanillaPanelCache;}
-function vanillaTransitCss(){if(!vanillaTransitCache)vanillaTransitCache=vanillaCss(transitStyles);return vanillaTransitCache;}
+const obsidianPanelCss=`
+.rll-theme-vanilla .rll-shell{border-color:#1e2b3c!important;box-shadow:0 10rem 28rem rgba(0,0,0,.68)!important}
+.rll-theme-vanilla .rll-tongue{border-left:3rem solid #22d3ee;box-sizing:border-box}
+.rll-theme-vanilla .rll-heading h2{border-left:3rem solid #22d3ee;padding-left:8rem;line-height:1.1}
+.rll-theme-vanilla .rll-count{background:#0d2624;border-color:#1f5c52;color:#34d399!important}
+.rll-theme-vanilla .rll-tile strong,.rll-theme-vanilla .rll-speed-head strong,.rll-theme-vanilla .rll-metrics strong{font-variant-numeric:tabular-nums}
+.rll-theme-vanilla .rll-tile[data-tone="amber"]{background:#19150d;border-color:#785316;border-top-color:#f59e0b}
+.rll-theme-vanilla .rll-tile[data-tone="amber"] strong{color:#fbbf24}
+.rll-theme-vanilla .rll-bigaction{background:#0e2a38;border:1rem solid #22d3ee;color:#22d3ee!important}
+.rll-theme-vanilla .rll-bigaction:hover{background:#13384a}
+.rll-theme-vanilla .rll-speed-rail{background:#090d14}
+.rll-theme-vanilla .rll-speed-fill{background:#22d3ee}
+.rll-theme-vanilla .rll-speed-knob{background:#22d3ee;border:2rem solid #06131c;box-sizing:border-box}
+.rll-theme-vanilla .rll-speed-step{background:#16202e;border-color:#2b3d54;color:#e6edf5}
+.rll-theme-vanilla .rll-speed-step:hover{border-color:#22d3ee;color:#22d3ee}
+.rll-theme-vanilla .rll-speed-home{background:#f59e0b}
+.rll-theme-vanilla .rll-speed-ticks>span[data-home="1"],.rll-theme-vanilla .rll-speed-head strong[data-home="1"]{color:#fbbf24}
+.rll-theme-vanilla .rll-input{background:#090d14!important;border-color:#2b3d54!important;color:#e6edf5!important}
+.rll-theme-vanilla .rll-track{background:#223042}
+.rll-theme-vanilla .rll-track[data-on="1"]{background:#22d3ee}
+.rll-theme-vanilla .rll-track>span{background:#b8c7d9}
+.rll-theme-vanilla .rll-track[data-on="1"]>span{background:#06131c}
+.rll-theme-vanilla .rll-usage-tip,.rll-theme-vanilla .rll-wholeline{color:#fbbf24}
+.rll-theme-vanilla .rll-warnline,.rll-theme-vanilla .rll-mapnotice{color:#fda4af}
+.rll-theme-vanilla .rll-ruletabs{background:#090d14!important;padding:3rem!important;border:1rem solid #1e2b3c;border-radius:10rem}
+.rll-theme-vanilla .rll-ruletabs button{border-radius:8rem}
+.rll-theme-vanilla .rll-rulecard{background:#131b26!important;border-color:#1e2b3c!important;border-top-color:#2b3d54!important}
+.rll-theme-vanilla .rll-rulecard:hover{background:#192434!important;border-color:#2b3d54!important}
+.rll-theme-vanilla .rll-badge2[data-kind=speed]{background:#16202e;border-color:#f43f5e;color:#e6edf5!important}
+.rll-theme-vanilla .rll-dircap[data-on="1"]{background:#0e2a38;border-color:#22d3ee}
+.rll-theme-vanilla .rll-dircap-ic{background:#0d141e}
+.rll-theme-vanilla .rll-cta{background:#0e2a38;border-color:#22d3ee;color:#22d3ee!important}
+.rll-theme-vanilla .rll-cta:hover{background:#13384a}
+.rll-theme-vanilla .rll-apply{background:#22d3ee;color:#06131c!important;font-weight:600}
+`;
+const obsidianTransitCss=`
+.rll-theme-vanilla .rll-ridebox{background:#131b26;border-color:#1e2b3c;border-top-color:#2b3d54}
+.rll-theme-vanilla .rll-ridebox strong,.rll-theme-vanilla .rll-riders,.rll-theme-vanilla .rll-rate,.rll-theme-vanilla .rll-onboard{font-variant-numeric:tabular-nums}
+.rll-theme-vanilla .rll-ridebox>em[data-up="1"]{color:#34d399;background:#0d2922;border:1rem solid #1f5c4e;border-radius:999rem;padding:2rem 8rem}
+.rll-theme-vanilla .rll-ridechips>span{background:#0f1722;border-color:#1e2b3c;color:#b8c7d9}
+.rll-theme-vanilla .rll-line{background:#131b26;border-color:#1e2b3c;border-top-color:#2b3d54}
+.rll-theme-vanilla .rll-line:hover{background:#192434}
+.rll-theme-vanilla .rll-line[data-open="1"]{border-color:#22d3ee;border-top-color:#22d3ee}
+.rll-theme-vanilla .rll-settings{background:#0f1622;border-color:#1e2b3c;border-top-color:#22d3ee}
+.rll-theme-vanilla .rll-stop-dot{background:#0f1724;color:#e6edf5}
+.rll-theme-vanilla .rll-veh-mark{background:#0d121a}
+.rll-theme-vanilla .rll-loop-wait{background:#34d399}
+.rll-theme-vanilla .rll-loop-crowd{border-color:#f59e0b}
+.rll-theme-vanilla .rll-slide i{background:#090d14}
+.rll-theme-vanilla .rll-slide b{background:#22d3ee}
+.rll-theme-vanilla .rll-slide span{background:#06131c;border-color:#22d3ee}
+.rll-theme-vanilla .rll-btn[data-primary]{background:#22d3ee;color:#06131c!important;font-weight:600}
+`;
+function vanillaPanelCss(){if(!vanillaPanelCache)vanillaPanelCache=vanillaCss(railStyles+panelStyles)+obsidianPanelCss+'\n'+themeSwitchCss;return vanillaPanelCache;}
+function vanillaTransitCss(){if(!vanillaTransitCache)vanillaTransitCache=vanillaCss(transitStyles)+obsidianTransitCss;return vanillaTransitCache;}
 // G56: the scheme switch in the panel header, two big halves with a colour dot each.
 const themeSwitchCss=`.rll-themeswitch{display:flex;margin-left:auto;margin-right:8rem;padding:3rem;border-radius:999rem;background:#7f63d4}
 .rll-themeswitch button{display:flex;align-items:center;padding:5rem 12rem;border:0;border-radius:999rem;background:transparent;color:#ffffff!important;font-size:13rem;cursor:pointer}
 .rll-themeswitch button[aria-pressed=true]{background:#fdfcff;color:#2e2550!important;font-weight:600}
 .rll-themeswitch i{width:12rem;height:12rem;margin-right:6rem;border-radius:50%;border:2rem solid #ffffff}
-.rll-themeswitch i[data-k=candy]{background:#9a7fe6}.rll-themeswitch i[data-k=vanilla]{background:#2c3846;border-color:#8fd0f5}
-.rll-theme-vanilla .rll-themeswitch{background:#1a222c;border:1rem solid #3a4654}
-.rll-theme-vanilla .rll-themeswitch button{color:#9fb0c0!important}
-.rll-theme-vanilla .rll-themeswitch button[aria-pressed=true]{background:#1f4a63;color:#8fd0f5!important}`;
+.rll-themeswitch i[data-k=candy]{background:#9a7fe6}.rll-themeswitch i[data-k=vanilla]{background:#0d121a;border-color:#22d3ee}
+.rll-theme-vanilla .rll-themeswitch{background:#090d14;border:1rem solid #1e2b3c}
+.rll-theme-vanilla .rll-themeswitch button{color:#7d91a8!important}
+.rll-theme-vanilla .rll-themeswitch button[aria-pressed=true]{background:#0e2a38;color:#22d3ee!important}`;
 function ThemeSwitch(){
  const th=useTheme();
  const pick=k=>e=>{e.stopPropagation();if(k!==th)trigger('RoadLaneLock','setTheme',k);};
@@ -1167,21 +1221,30 @@ function TrendChart({hist}){
  const [range,setRange]=React.useState(6);
  const pts=((hist&&hist.Points)||[]).filter(p=>p.H>=-range);
  const marks=((hist&&hist.Markers)||[]).filter(m=>m.H>=-range);
- const W=300,H=84,x=hh=>((hh+range)/range)*W,y=f=>H-(Math.max(0,Math.min(100,f))/100)*H;
+ const W=300,H=88,x=hh=>((hh+range)/range)*W,y=f=>H-4-(Math.max(0,Math.min(100,f))/100)*(H-8);
  const maxJ=Math.max(1,...pts.map(p=>p.J||0));
  const line=pts.map(p=>x(p.H).toFixed(1)+','+y(p.F).toFixed(1)).join(' ');
- const jams=pts.map(p=>x(p.H).toFixed(1)+','+(H-(p.J||0)/maxJ*H*.6).toFixed(1)).join(' ');
+ const area=pts.length>=2?x(pts[0].H).toFixed(1)+','+H+' '+line+' '+x(pts[pts.length-1].H).toFixed(1)+','+H:'';
+ const jams=pts.map(p=>x(p.H).toFixed(1)+','+(H-4-(p.J||0)/maxJ*(H-8)*.6).toFixed(1)).join(' ');
+ const flowStroke=C('#2fa57a','stroke'),jamStroke=C('#d9534a','stroke'),markStroke=C('#c98512','stroke');
+ const last=pts.length?pts[pts.length-1]:null;
  return h('div',{className:'rll-trendbox'},
   h('div',{className:'rll-listhead'},h('span',null,t('流速走势')),h('span',{className:'rll-range'},
    ...[6,24].map(n=>h('button',{key:n,type:'button','aria-pressed':range===n,'data-on':range===n?'1':'0',onClick:()=>setRange(n)},t('{0} 小时',n))))),
   pts.length<2?h('p',{className:'rll-empty'},t('记录中：每 5 个游戏分钟记一个点，本局内有效。')):
   h('div',{className:'rll-trendchart'},
    h('svg',{'aria-hidden':true,viewBox:'0 0 '+W+' '+H,preserveAspectRatio:'none'},
-    ...[0,.5,1].map(g=>h('line',{key:'g'+g,x1:0,x2:W,y1:H*g,y2:H*g,stroke:C('#e3dcf5','stroke'),strokeWidth:.6})),
-    ...marks.map((m,i)=>h('line',{key:'m'+i,x1:x(m.H),x2:x(m.H),y1:0,y2:H,stroke:C('#c98512','stroke'),strokeWidth:.8,strokeDasharray:'3 2'})),
-    h('polyline',{points:jams,fill:'none',stroke:C('#d9534a','stroke'),strokeWidth:1,strokeDasharray:'3 2'}),
-    h('polyline',{points:line,fill:'none',stroke:C('#2fa57a','stroke'),strokeWidth:1.8})),
-   ...marks.map((m,i)=>h('span',{key:'t'+i,className:'rll-trendmark',title:m.Text,style:{left:(x(m.H)/W*100)+'%',top:(i%3)*13+'rem'}},m.Text))),
+    h('defs',null,h('linearGradient',{id:'rll-flow-grad',x1:'0',y1:'0',x2:'0',y2:'1'},
+     h('stop',{offset:'0%',stopColor:flowStroke,stopOpacity:'.26'}),
+     h('stop',{offset:'100%',stopColor:flowStroke,stopOpacity:'0'}))),
+    ...[0.06,0.5,0.94].map(g=>h('line',{key:'g'+g,x1:0,x2:W,y1:(H*g).toFixed(1),y2:(H*g).toFixed(1),stroke:C('#e3dcf5','stroke'),strokeWidth:.7,strokeDasharray:'3 3'})),
+    ...marks.map((m,i)=>h('line',{key:'m'+i,x1:x(m.H),x2:x(m.H),y1:0,y2:H,stroke:markStroke,strokeWidth:.9,strokeDasharray:'3 2'})),
+    area&&h('polygon',{points:area,fill:'url(#rll-flow-grad)'}),
+    h('polyline',{points:jams,fill:'none',stroke:jamStroke,strokeWidth:1.2,strokeDasharray:'3 2'}),
+    h('polyline',{points:line,fill:'none',stroke:flowStroke,strokeWidth:2}),
+    last&&h('circle',{cx:x(last.H).toFixed(1),cy:y(last.F).toFixed(1),r:2.6,fill:flowStroke}),
+    last&&h('circle',{cx:x(last.H).toFixed(1),cy:(H-4-(last.J||0)/maxJ*(H-8)*.6).toFixed(1),r:2.2,fill:jamStroke})),
+   ...marks.map((m,i)=>h('span',{key:'t'+i,className:'rll-trendmark',title:m.Text,style:{left:(x(m.H)/W*100)+'%',top:(i%3)*14+'rem'}},m.Text))),
   h('div',{className:'rll-trendaxis'},h('span',null,'-'+range+'h'),h('span',null,'-'+(range/2)+'h'),h('span',null,t('现在'))),
   h('div',{className:'rll-trendlegend'},h('span',{style:{color:C('#2fa57a','color')}},'— '+t('平均流速')),h('span',{style:{color:C('#d9534a','color')}},'- - '+t('堵点数')),h('span',{style:{color:C('#c98512','color')}},'¦ '+t('规则开关'))));
 }
@@ -1477,7 +1540,8 @@ function Panel(){
   const arc=(from,len,color,key)=>h('circle',{key,cx:18,cy:18,r:14,fill:'none',stroke:color,strokeWidth:4,strokeDasharray:Math.max(0,len*88).toFixed(1)+' 88',transform:'rotate('+(-90+from*360).toFixed(1)+' 18 18)'});
   const gauge=(...parts)=>h('svg',{'aria-hidden':true,viewBox:'0 0 36 36'},h('circle',{cx:18,cy:18,r:14,fill:'none',stroke:C('#e3dcf5','stroke'),strokeWidth:4}),...parts);
   const flowColor=f=>f>=70?C('#2fa57a'):f>=45?'#f1d06a':f>=25?C('#d97a2b'):C('#d9534a');
-  const kindColors=['#7a5fd6','#5dcaa5','#c9b48a','#9aa8b5','#f09595','#c49be0','#8fd36a',C('#8a80ad')];
+  const kindColors=uiTheme==='vanilla'?['#22d3ee','#f59e0b','#34d399','#60a5fa','#a78bfa','#fb7185','#8fd36a','#647891']:['#7a5fd6','#5dcaa5','#c9b48a','#9aa8b5','#f09595','#c49be0','#8fd36a','#8a80ad'];
+  const rStroke=a=>uiTheme==='vanilla'?'rgba(34,211,238,'+a+')':'rgba(122,95,214,'+a+')';
   const body=!t?[h('p',{key:'wait',className:'rll-empty'},'正在统计全城交通……')]:(()=>{
    const total=Math.max(1,t.Moving||0);
    const kinds=(t.Kinds||[]).map((k,i)=>({...k,color:kindColors[i]||C('#8a80ad'),pct:Math.round((k.Count||0)*100/total)}));
@@ -1496,16 +1560,17 @@ function Panel(){
       const dots=(t.Radar||[]).slice(0,12),more=Math.max(0,(t.Radar||[]).length-dots.length);
       const radar=h('svg',{'aria-hidden':true,viewBox:'0 0 36 36',className:'rll-radar'},
        h('circle',{cx:18,cy:18,r:16.5,fill:C('#ece5fc','fill'),stroke:C('#7a5fd6','stroke'),strokeWidth:.8}),
-       h('circle',{cx:18,cy:18,r:11,fill:'none',stroke:'rgba(122,95,214,.35)',strokeWidth:.6}),
-       h('circle',{cx:18,cy:18,r:5.5,fill:'none',stroke:'rgba(122,95,214,.35)',strokeWidth:.6}),
-       h('path',{d:'M18 1.5V34.5M1.5 18H34.5',stroke:'rgba(122,95,214,.2)',strokeWidth:.5}),
-       h('g',{className:'rll-sweep'},h('path',{d:'M18 18L18 1.5A16.5 16.5 0 0 1 29.7 6.3Z',fill:'rgba(122,95,214,.25)'})),
-       ...dots.map((d,i)=>h('circle',{key:'d'+i,cx:(18+Math.max(-1,Math.min(1,d.X))*15).toFixed(1),cy:(18+Math.max(-1,Math.min(1,d.Y))*15).toFixed(1),r:1.9,fill:'#ff6b6b'})),
+       h('circle',{cx:18,cy:18,r:11,fill:'none',stroke:rStroke('.35'),strokeWidth:.6}),
+       h('circle',{cx:18,cy:18,r:5.5,fill:'none',stroke:rStroke('.35'),strokeWidth:.6}),
+       h('path',{d:'M18 1.5V34.5M1.5 18H34.5',stroke:rStroke('.22'),strokeWidth:.5}),
+       h('g',{className:'rll-sweep'},h('path',{d:'M18 18L18 1.5A16.5 16.5 0 0 1 29.7 6.3Z',fill:rStroke('.26')})),
+       ...dots.map((d,i)=>h('circle',{key:'d'+i,cx:(18+Math.max(-1,Math.min(1,d.X))*15).toFixed(1),cy:(18+Math.max(-1,Math.min(1,d.Y))*15).toFixed(1),r:1.9,fill:'#f43f5e'})),
        h('circle',{cx:18,cy:18,r:1,fill:C('#7a5fd6','fill')}),
        more>0&&h('text',{x:34,y:34,textAnchor:'end',fontSize:6,fill:'#ffb3b3'},'+'+more));
       return tile('堵点',b+' 处',0,'',b>0||red>0,radar,m>0?tr('疏导路段 {0} 段 · {1} 段红',m,red):tr('原版堵点图标'));})()),
     h('div',{key:'mix',className:'rll-mix','aria-label':'车辆构成'},...kinds.filter(k=>k.Count>0).map(k=>h('span',{key:k.Name,style:{width:(k.Count*100/total)+'%',backgroundColor:k.color}}))),
     h('div',{key:'mixl',className:'rll-mix-labels'},...kinds.filter(k=>k.Count>0).map(k=>h('span',{key:k.Name},h('i',{style:{backgroundColor:k.color}}),k.Name+' '+k.pct+'%'))),
+    h(TrendChart,{key:'trend',hist:t.History}),
     h('div',{key:'head',className:'rll-listhead'},h('span',null,'最堵的地方'),spots.length>0&&h('small',null,'点一下飞过去')),
     ...(spots.length?spots.map(x=>h('button',{key:x.Id,type:'button',className:'rll-spot','aria-label':'定位 '+x.Name,title:'点击移动镜头到这里',
       onMouseEnter:()=>hover(x.Id),onMouseLeave:()=>hover(''),onFocus:()=>hover(x.Id),onBlur:()=>hover(''),onClick:()=>trigger('RoadLaneLock','focusTraffic',x.Id)},
@@ -1524,7 +1589,6 @@ function Panel(){
     details&&h('div',{key:'more',className:'rll-reveal'},
      ...kinds.map(k=>h('div',{key:k.Name,className:'rll-kindrow'},h('span',null,k.Name),h('span',null,(k.Count||0)+' 辆'))),
      h('div',{className:'rll-kindrow'},h('span',null,'停着的车'),h('span',null,(t.Parked||0)+' 辆')),
-     h(TrendChart,{hist:t.History}),
      h('p',null,'本局拥堵疏导 '+(t.Jams||0)+' 次'),vehicleId)];
   })();
   return shellView('交通信息',heading('交通信息',h('small',{className:'rll-count'},'实时 · 每 5 秒')),...body);
