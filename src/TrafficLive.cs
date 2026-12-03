@@ -120,7 +120,7 @@ namespace RoadLaneLock
    if(EntityManager.HasComponent<Taxi>(v))return 1;
    if(EntityManager.HasComponent<PublicTransport>(v))return 3;
    if(EntityManager.HasComponent<Ambulance>(v)||EntityManager.HasComponent<FireEngine>(v)||EntityManager.HasComponent<PoliceCar>(v)||EntityManager.HasComponent<GarbageTruck>(v)||
-      EntityManager.HasComponent<PostVan>(v)||EntityManager.HasComponent<MaintenanceVehicle>(v)||EntityManager.HasComponent<Hearse>(v))return 4;
+      EntityManager.HasComponent<PostVan>(v)||EntityManager.HasComponent<MaintenanceVehicle>(v)||EntityManager.HasComponent<ParkMaintenanceVehicle>(v)||EntityManager.HasComponent<Hearse>(v))return 4;
    if(EntityManager.HasComponent<DeliveryTruck>(v))return 2;
    if(EntityManager.HasComponent<PersonalCar>(v))
     return EntityManager.HasComponent<PrefabRef>(v)&&(Hook?.IsMotoPrefab(EntityManager.GetComponentData<PrefabRef>(v).m_Prefab)??false)?(byte)5:(byte)0;

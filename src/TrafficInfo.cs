@@ -44,7 +44,7 @@ namespace RoadLaneLock
     GetEntityQuery(new EntityQueryDesc{All=new[]{ComponentType.ReadOnly<Car>(),ComponentType.ReadOnly<CarCurrentLane>(),ComponentType.ReadOnly<PersonalCar>()},None=noBike}),Cars(ComponentType.ReadOnly<Taxi>()),Cars(ComponentType.ReadOnly<DeliveryTruck>()),Cars(ComponentType.ReadOnly<PublicTransport>()),
     GetEntityQuery(new EntityQueryDesc{All=new[]{ComponentType.ReadOnly<Car>(),ComponentType.ReadOnly<CarCurrentLane>()},None=common,
      Any=new[]{ComponentType.ReadOnly<Ambulance>(),ComponentType.ReadOnly<FireEngine>(),ComponentType.ReadOnly<PoliceCar>(),ComponentType.ReadOnly<GarbageTruck>(),
-      ComponentType.ReadOnly<PostVan>(),ComponentType.ReadOnly<MaintenanceVehicle>(),ComponentType.ReadOnly<Hearse>()}}),
+      ComponentType.ReadOnly<PostVan>(),ComponentType.ReadOnly<MaintenanceVehicle>(),ComponentType.ReadOnly<ParkMaintenanceVehicle>(),ComponentType.ReadOnly<Hearse>()}}),
     Cars(ComponentType.ReadOnly<Bicycle>())};
    InitTrafficLive();
    roadQuery=GetEntityQuery(new EntityQueryDesc{All=new[]{ComponentType.ReadOnly<Road>(),ComponentType.ReadOnly<Edge>(),ComponentType.ReadOnly<Curve>()},None=common});
@@ -55,6 +55,19 @@ namespace RoadLaneLock
     if(!viewingVehicles||!TryParseEntity(id??"",out var e))return;
     foreach(var s in spots)if(s.Owner==e){MoveCamera(s.Position);break;}
    }));
+  }
+
+  // The 6 h / 24 h trend is recorded all the time, not only while this page is open: every 15 s of
+  // running simulation one sample, the same figures the page shows.
+  float trendAt;uint trendFrame;
+  void SampleTrendInBackground()
+  {
+   if(viewingVehicles||UnityEngine.Time.unscaledTime<trendAt)return;
+   trendAt=UnityEngine.Time.unscaledTime+15f;
+   var manager=Game.SceneFlow.GameManager.instance;
+   if(manager==null||manager.gameMode!=Game.GameMode.Game)return;
+   uint frame=SimFrame;if(frame==trendFrame)return;trendFrame=frame; // paused: nothing new to record
+   try{trafficCache=BuildTraffic();trafficAt=UnityEngine.Time.unscaledTime+5f;}catch(Exception ex){trendAt=UnityEngine.Time.unscaledTime+120f;Mod.Log.Warn("交通走势后台记录失败："+ex.Message);}
   }
 
   object TrafficInfo()

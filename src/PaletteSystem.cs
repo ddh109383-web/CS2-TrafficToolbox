@@ -31,7 +31,6 @@ namespace RoadLaneLock
     foreach(var x in data.Favorites)x.Hex=Hex(x.Hex);
    }catch(Exception e){damaged=true;status.Update("色板文件读取失败：本次不覆盖原文件");Mod.Log.Warn(e.Message);}
    Publish();
-   AddBinding(new TriggerBinding<string>("RoadLaneLock.Palette","recent",Remember));
    AddBinding(new TriggerBinding<string>("RoadLaneLock.Palette","favorite",s=>{
     if(!Enabled||s==null||s.Length>500)return;
     try{var x=JsonConvert.DeserializeObject<Swatch>(s);var hex=Hex(x?.Hex);if(hex==null)return;

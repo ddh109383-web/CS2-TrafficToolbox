@@ -30,6 +30,11 @@ namespace RoadLaneLock
   internal readonly HashSet<Entity> NoBikes=new HashSet<Entity>();                       // old saves only: turned into bicycle bans on every lane
   // 限行: vehicle kinds banned per lane. road -> (direction*16 + index from the kerb) -> banned kinds.
   internal readonly Dictionary<Entity,Dictionary<int,byte>> LaneBans=new Dictionary<Entity,Dictionary<int,byte>>();
+  // Lanes per direction when the bans were set (direction 1 in bits 0-3, direction 2 in bits 4-7). Bans are kept
+  // by position from the kerb, so a road rebuilt with another lane count drops that direction's bans and says so.
+  internal readonly Dictionary<Entity,int> LaneShape=new Dictionary<Entity,int>();
+  internal readonly List<Entity> LostBans=new List<Entity>();
+  internal int LostRevision{get;private set;}
   internal readonly HashSet<Entity> DoubleYellow=new HashSet<Entity>();
   internal readonly HashSet<Entity> NoCrossing=new HashSet<Entity>();                    // nodes
   internal int Revision{get;private set;}
@@ -80,7 +85,7 @@ namespace RoadLaneLock
    byte now=banned?(byte)(old|kind):(byte)(old&~kind);
    if(now==old)return null;
    if(now==0)map.Remove(code);else map[code]=now;
-   if(map.Count==0)LaneBans.Remove(road);
+   if(map.Count==0){LaneBans.Remove(road);LaneShape.Remove(road);}else LaneShape[road]=Shape(road);
    Changed();
    // The last lane of a direction losing cars: the whole direction is closed to private traffic, which in the
    // game also means trucks and motorbikes. Mark them too, so the lanes show what really applies.
@@ -100,6 +105,31 @@ namespace RoadLaneLock
    byte all=0xFF;
    for(int i=0;i<lanes;i++)all&=Banned(road,direction,i);
    return all;
+  }
+  int Shape(Entity road)=>math.min(15,LaneGroups(road,1).Count)|math.min(15,LaneGroups(road,2).Count)<<4;
+  readonly List<Entity> shapeCheck=new List<Entity>();
+  // Drop the bans of every direction whose lane count changed since they were set.
+  void CheckLaneShapes()
+  {
+   shapeCheck.Clear();shapeCheck.AddRange(LaneBans.Keys);
+   foreach(var road in shapeCheck)
+   {
+    int now=Shape(road);
+    if(now==0)continue; // lanes being rebuilt right now
+    if(!LaneShape.TryGetValue(road,out int was)){LaneShape[road]=now;continue;} // saves before 0.3.18: take today's lanes
+    if(was==now)continue;
+    var map=LaneBans[road];int dropped=0;
+    for(int d=1;d<=2;d++)
+    {
+     if(((was>>(4*(d-1)))&15)==((now>>(4*(d-1)))&15))continue;
+     for(int i=0;i<16;i++)if(map.Remove(d*16+i))dropped++;
+    }
+    if(map.Count==0){LaneBans.Remove(road);LaneShape.Remove(road);}else LaneShape[road]=now;
+    if(dropped==0)continue;
+    LostBans.Add(road);if(LostBans.Count>32)LostBans.RemoveAt(0);LostRevision++;Changed();
+    Mod.Log.Info("限行 "+road+"：车道数 "+was+" → "+now+"，取消 "+dropped+" 条车道的限行");
+    Diagnostics.Event("laneBansDropped",new{Road=road.Index,Was=was,Now=now,Dropped=dropped});
+   }
   }
   internal bool Any(Entity road)=>Speed.ContainsKey(road)||LaneBans.ContainsKey(road)||DoubleYellow.Contains(road);
 
@@ -508,7 +538,10 @@ namespace RoadLaneLock
 
   protected override void OnUpdate()
   {
-   if(Suspended||!Mod.SupportedGame)return;
+   if(Suspended)return;
+   // Paused (API changed, or the player paused after a game update): give every lane back once and wait.
+   if(!Mod.RulesAllowed){if(!paused){paused=true;Withdraw();}return;}
+   if(paused){paused=false;applied=-1;}
    bool empty=Speed.Count==0&&NoBikes.Count==0&&LaneBans.Count==0&&DoubleYellow.Count==0&&NoCrossing.Count==0;
    if(empty&&speedOwned.Count==0&&bikeOwned.Count==0&&forbidOwned.Count==0&&publicOwned.Count==0&&crossingOwned.Count==0&&marksRoads.Count==0)return;
    if(applied==Revision&&UnityEngine.Time.unscaledTime<nextApply)return;
@@ -543,8 +576,9 @@ namespace RoadLaneLock
    }
    stale.Clear();
    foreach(var road in LaneBans.Keys)if(!RoadInspector.IsRoad(EntityManager,road))stale.Add(road);
-   foreach(var road in stale){LaneBans.Remove(road);Revision++;}
+   foreach(var road in stale){LaneBans.Remove(road);LaneShape.Remove(road);Revision++;}
    stale.Clear();
+   CheckLaneShapes();
    foreach(var pair in LaneBans)
     for(byte d=1;d<=2;d++)
     {
@@ -577,6 +611,8 @@ namespace RoadLaneLock
      // Any other non-sidewalk walkway in the junction that crosses one of its roads (unmarked
      // crossings over the road surface).
      if(!crossing&&(flags&PedestrianLaneFlags.SideConnection)==0)crossing=CrossesRoad(node,lane)||OnCarriageway(node,lane,out _)||CutsCarLane(node,lane);
+     // Park gates (Park Adventures) let people in and out of the park through these flags: not ours to close.
+     if(crossing&&(flags&(PedestrianLaneFlags.AllowEnter|PedestrianLaneFlags.AllowExit))!=0)crossing=false;
      if(crossing)wantCrossing[lane]=node;else keptWalkways[lane]=node;
     }
    }
@@ -645,7 +681,6 @@ namespace RoadLaneLock
    }
    return yes;
   }
-  int marksDeleted,lastMarksLogged=-1;
   // Deleting the marks crashed the game a minute later (a rendering job read the deleted entity),
   // so it is switched off: roads we touched in 0.3.7-0.3.9 are only handed back to the game.
   void SyncSpeedMarks()
@@ -700,7 +735,19 @@ namespace RoadLaneLock
   internal void AfterSave()
   {
    speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();publicOwned.Clear();crossingOwned.Clear();
-   Suspended=false;applied=-1;Apply();
+   Suspended=false;applied=-1;if(Mod.RulesAllowed&&!paused)Apply();
+  }
+  bool paused;
+  // Restore every lane we changed and tell the game to recalculate it; the rules themselves stay.
+  void Withdraw()
+  {
+   foreach(var lane in speedOwned.Keys)RestoreSpeed(lane,true);
+   foreach(var lane in bikeOwned)ClearFlag(lane,NetFlags.ForbidBicycles,true);
+   foreach(var lane in forbidOwned)ClearFlag(lane,NetFlags.Forbidden,true);
+   foreach(var lane in publicOwned)ClearFlag(lane,NetFlags.PublicOnly,true);
+   foreach(var lane in crossingOwned.Keys)RestoreCrossing(lane,true);
+   speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();publicOwned.Clear();crossingOwned.Clear();
+   Diagnostics.Event("roadRulesPaused");
   }
   internal void Shutdown()
   {
@@ -744,24 +791,26 @@ namespace RoadLaneLock
   protected override void OnGameLoadingComplete(Purpose purpose,GameMode mode)
   {
    base.OnGameLoadingComplete(purpose,mode);
-   speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();publicOwned.Clear();crossingOwned.Clear();marksRoads.Clear();marksRoads.UnionWith(Speed.Keys);Suspended=false;applied=-1;Revision++; // give back marks a 0.3.7-0.3.9 save may lack
+   speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();publicOwned.Clear();crossingOwned.Clear();marksRoads.Clear();Suspended=false;paused=false;applied=-1;Revision++;
    Diagnostics.Event("roadRulesLoaded",new{Speed=Speed.Count,NoBikes=NoBikes.Count,LaneBanRoads=LaneBans.Count,DoubleYellow=DoubleYellow.Count,NoCrossing=NoCrossing.Count});
   }
 
-  // Version 2: lane bans per vehicle kind. Version 1 (0.3.0) had truck lanes and whole-road bicycle bans.
+  // Version 3: lane counts the bans were set on. Version 2: lane bans per vehicle kind. Version 1 (0.3.0) had
+  // truck lanes and whole-road bicycle bans.
   public void Serialize<W>(W writer) where W:IWriter
   {
-   writer.Write(2);
+   writer.Write(3);
    writer.Write(Speed.Count);foreach(var p in Speed){writer.Write(p.Key);writer.Write(p.Value);}
    writer.Write(NoBikes.Count);foreach(var e in NoBikes)writer.Write(e);
    writer.Write(LaneBans.Count);foreach(var p in LaneBans){writer.Write(p.Key);writer.Write(p.Value.Count);foreach(var c in p.Value){writer.Write(c.Key);writer.Write((int)c.Value);}}
    writer.Write(DoubleYellow.Count);foreach(var e in DoubleYellow)writer.Write(e);
    writer.Write(NoCrossing.Count);foreach(var e in NoCrossing)writer.Write(e);
+   writer.Write(LaneShape.Count);foreach(var p in LaneShape){writer.Write(p.Key);writer.Write(p.Value);}
   }
   public void Deserialize<R>(R reader) where R:IReader
   {
    Clear();
-   reader.Read(out int version);if(version!=1&&version!=2)throw new System.InvalidOperationException("不支持的车道规则存档版本。");
+   reader.Read(out int version);if(version<1||version>3)throw new System.InvalidOperationException("不支持的车道规则存档版本。");
    int Count(){reader.Read(out int n);if(n<0||n>100000)throw new System.InvalidOperationException("车道规则存档长度无效。");return n;}
    for(int i=Count();i>0;i--){reader.Read(out Entity e);reader.Read(out int v);if(e!=Entity.Null)Speed[e]=v;}
    for(int i=Count();i>0;i--){reader.Read(out Entity e);if(e!=Entity.Null)NoBikes.Add(e);}
@@ -778,9 +827,10 @@ namespace RoadLaneLock
    }
    for(int i=Count();i>0;i--){reader.Read(out Entity e);if(e!=Entity.Null)DoubleYellow.Add(e);}
    for(int i=Count();i>0;i--){reader.Read(out Entity e);if(e!=Entity.Null)NoCrossing.Add(e);}
+   if(version>=3)for(int i=Count();i>0;i--){reader.Read(out Entity e);reader.Read(out int shape);if(e!=Entity.Null&&LaneBans.ContainsKey(e))LaneShape[e]=shape;}
    Revision++;
   }
-  void Clear(){Speed.Clear();NoBikes.Clear();LaneBans.Clear();DoubleYellow.Clear();NoCrossing.Clear();Revision++;}
+  void Clear(){Speed.Clear();NoBikes.Clear();LaneBans.Clear();LaneShape.Clear();LostBans.Clear();DoubleYellow.Clear();NoCrossing.Clear();Revision++;}
   public void SetDefaults(Context context)=>Clear();
  }
  public sealed class RoadRulesBeforeSave:GameSystemBase

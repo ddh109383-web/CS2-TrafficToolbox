@@ -2,7 +2,7 @@
 
 A Cities: Skylines II code mod for lane-level traffic rules. Every rule is painted on the road, so you can see on the street what the rule does.
 
-Status: **alpha (0.3.5)**. It's tested privately and not yet on Paradox Mods. The internal name is `RoadLaneLock`, and saves use it.
+Status: **alpha (0.3.20)**, on Paradox Mods (id 170497). The internal name is `RoadLaneLock`, and saves use it.
 
 [中文说明](#中文说明)
 
@@ -54,8 +54,9 @@ node tests/palette.test.mjs
 | `src/` | The mod: systems, rules, UI bindings |
 | `ui/` | The in-game panel (`RoadLaneLock.mjs`), icons and painted sign artwork |
 | `lang/` | Built-in translations (keys are the Chinese source strings) |
-| `core/` | Pure planning logic shared with the checks |
-| `tests/`, `verification/` | UI tests and offline regression checks |
+| `core/` | Small pure helpers shared with the offline checks |
+| `tests/` | UI tests and offline save-record checks |
+| `verification/` | Audit notes and evidence from earlier versions (no code) |
 | `tools/` | Log report, sign painting and translation helpers |
 | `docs/` | Older release notes (0.2.x) |
 
@@ -65,7 +66,7 @@ node tests/palette.test.mjs
 
 交通工具箱是《都市：天际线 2》的代码模组，做车道级的交通规则。每条规则都会画到路面上，路上看得到规则在管什么。
 
-当前是 **alpha 0.3.5**，只在私下测试，还没上 Paradox Mods。内部名叫 `RoadLaneLock`，存档里用的也是这个名字。
+当前是 **alpha 0.3.20**，已上架 Paradox Mods（编号 170497）。内部名叫 `RoadLaneLock`，存档里用的也是这个名字。
 
 - **路段规则**
   - 禁止变道（白实线）。

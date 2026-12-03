@@ -11,12 +11,15 @@ namespace RoadLaneLock
  public sealed class Mod:IMod
  {
   internal static readonly ILog Log=LogManager.GetLogger("RoadLaneLock").SetShowsErrorsInUI(false);
-  internal const string Version="0.3.17-alpha";
+  internal const string Version="0.3.20-alpha";
   // SupportedGame: Game.dll is the build this version was tested on (advisory only).
   // ApiCompatible: every game type and field the lane lock reads or writes is still there.
   internal static bool SupportedGame;
   internal static bool ApiCompatible;
   internal static string ApiProblem="";
+  // Every rule system checks this, the same test the lane lock uses: the game API is intact and the
+  // player has not asked to pause after a game update. The build hash alone never switches rules off.
+  internal static bool RulesAllowed=>ApiCompatible&&!(Settings!=null&&Settings.PauseOnGameUpdate&&!SupportedGame);
   internal static Setting Settings;
   private RuntimeCoordinator coordinator;
   private string resourcePath;
@@ -29,7 +32,7 @@ namespace RoadLaneLock
    if(!string.IsNullOrEmpty(resourcePath))Colossal.UI.UIManager.defaultUISystem.AddHostLocation("roadlanelock",resourcePath,false);
    else Log.Warn("Cannot resolve installed icon resource directory.");
    using(var sha=SHA256.Create())using(var file=File.OpenRead(typeof(CarNavigationSystem).Assembly.Location))
-    SupportedGame=BitConverter.ToString(sha.ComputeHash(file)).Replace("-","")=="F076DF4B70AA0F21A80345E03A052CA2273BC6754F41DAB7E63D837837A43745";
+    SupportedGame=BitConverter.ToString(sha.ComputeHash(file)).Replace("-","")=="7E90CBAFECCCA140F70E91FD7F57C5C4BDA5C1A7797187EB01BC05F6593B2760";
    CheckApi();
    Log.Info("RoadLaneLock "+Version+": tested game build="+SupportedGame+", game API compatible="+ApiCompatible+(ApiProblem.Length>0?" ("+ApiProblem+")":""));
    // Player translations live with the mod settings so they survive mod updates.
@@ -59,7 +62,6 @@ namespace RoadLaneLock
    u.UpdateAfter<RoadRulesAfterSave,Game.Serialization.SerializerSystem>(SystemUpdatePhase.Serialize);
    u.UpdateAt<TransitRidership>(SystemUpdatePhase.GameSimulation);
    u.UpdateAt<RoadPickTool>(SystemUpdatePhase.ToolUpdate);
-   u.UpdateAfter<VehicleRecorder,CarNavigationSystem.Actions>(SystemUpdatePhase.GameSimulation);
    u.UpdateAt<RoadMarkings>(SystemUpdatePhase.UIUpdate);
    u.World.GetOrCreateSystemManaged<StreetNameSigns>().Enabled=false;
    
@@ -91,7 +93,7 @@ namespace RoadLaneLock
    catch(Exception e){missing.Add(e.GetType().Name+": "+e.Message);}
    ApiCompatible=missing.Count==0;ApiProblem=string.Join(", ",missing);
   }
-  public void OnDispose(){Settings?.UnregisterInOptionsUI();if(resourcePath!=null)Colossal.UI.UIManager.defaultUISystem?.RemoveHostLocation("roadlanelock",resourcePath);if(coordinator!=null&&coordinator.World.IsCreated){var palette=coordinator.World.GetExistingSystemManaged<PaletteSystem>();if(palette!=null)palette.Enabled=false;var panel=coordinator.World.GetExistingSystemManaged<RuleUISystem>();if(panel!=null)panel.Enabled=false;coordinator.World.GetExistingSystemManaged<RoadPickTool>()?.End();coordinator.World.GetOrCreateSystemManaged<VehicleRecorder>().Stop("插件卸载");coordinator.World.GetExistingSystemManaged<ParkingSystem>()?.Shutdown();coordinator.World.GetExistingSystemManaged<RoadRules>()?.Shutdown();coordinator.World.GetExistingSystemManaged<RoadMarkings>()?.Shutdown();coordinator.Enabled=false;coordinator.Release();}}
+  public void OnDispose(){Settings?.UnregisterInOptionsUI();if(resourcePath!=null)Colossal.UI.UIManager.defaultUISystem?.RemoveHostLocation("roadlanelock",resourcePath);if(coordinator!=null&&coordinator.World.IsCreated){var palette=coordinator.World.GetExistingSystemManaged<PaletteSystem>();if(palette!=null)palette.Enabled=false;var panel=coordinator.World.GetExistingSystemManaged<RuleUISystem>();if(panel!=null)panel.Enabled=false;coordinator.World.GetExistingSystemManaged<RoadPickTool>()?.End();coordinator.World.GetExistingSystemManaged<ParkingSystem>()?.Shutdown();coordinator.World.GetExistingSystemManaged<RoadRules>()?.Shutdown();coordinator.World.GetExistingSystemManaged<RoadMarkings>()?.Shutdown();coordinator.Enabled=false;coordinator.Release();}}
  }
 }
 

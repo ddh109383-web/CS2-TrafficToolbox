@@ -44,17 +44,6 @@ namespace RoadLaneLock
     if(!TryReadTarget(json,out var t,out var road)||road!=picker.Selected)return;
     MoveCamera(Colossal.Mathematics.MathUtils.Position(EntityManager.GetComponentData<Curve>(road).m_Bezier,.5f),120f);
    }));
-   // Both travel directions at once (only directions the road actually has).
-   AddBinding(new TriggerBinding<string>("RoadLaneLock","requestBoth",json=>{
-    try{
-     if(parkingOpen||monitorOpen||!TryReadTarget(json,out var t,out var road)||road!=picker.Selected)return;
-     for(byte d=1;d<=2;d++)if(HasMotorDirection(road,d))runtime.SetRule(road,d,t.Enable);
-     NoteEffect(road,"禁止变道",t.Enable);
-     description=RoadRuleService.Describe(EntityManager,road);describedRoad=road;
-     status=t.Enable?"已启用两个方向的车道保持规则。":"已关闭此路段两个方向的规则。";
-     Publish();
-    }catch(Exception ex){status="设置失败："+ex.Message;Mod.Log.Warn(ex.ToString());Publish();}
-   }));
   }
   bool TryReadTarget(string json,out RoadTarget t,out Entity road)
   {

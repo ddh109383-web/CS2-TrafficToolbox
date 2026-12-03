@@ -128,6 +128,7 @@ namespace RoadLaneLock
    [ReadOnly] public ComponentTypeHandle<Game.Vehicles.PublicTransport> BusType;
    [ReadOnly] public ComponentTypeHandle<Game.Vehicles.DeliveryTruck> TruckType;
    [ReadOnly] public ComponentTypeHandle<Game.Vehicles.Hearse> HearseType;
+   [ReadOnly] public ComponentTypeHandle<Game.Vehicles.ParkMaintenanceVehicle> ParkMaintenanceType; // Park Adventures
    [ReadOnly] public ComponentTypeHandle<Game.Prefabs.PrefabRef> PrefabType;
    [ReadOnly] public NativeParallelHashSet<Entity> MotoPrefabs; // personal vehicle prefabs that are motorbikes
    // Fixed-route transit: a line whose stop on a lane-change road cannot be reached under the lock
@@ -135,6 +136,8 @@ namespace RoadLaneLock
    [ReadOnly] public ComponentTypeHandle<Game.Routes.CurrentRoute> RouteType;
    [ReadOnly] public NativeParallelHashSet<ulong> LineExempt;
    public NativeQueue<ulong>.ParallelWriter Exempt;
+   // Per-vehicle scratch, set in Execute before each Process call and read by the helpers below. Safe in a
+   // parallel job: every worker runs its own copy of this struct. Never read them outside Process.
    byte kind;int kindIndex;Entity line;
 
    public void Execute(in ArchetypeChunk chunk,int unfilteredChunkIndex,bool useEnabledMask,in v128 chunkEnabledMask)
@@ -156,7 +159,7 @@ namespace RoadLaneLock
     {
      if(chunk.Has(ref TaxiType))kind=RoadRules.KTaxi;
      else if(chunk.Has(ref BusType))kind=RoadRules.KBus;
-     else if(work||chunk.Has(ref HearseType))kind=RoadRules.KService;
+     else if(work||chunk.Has(ref HearseType)||chunk.Has(ref ParkMaintenanceType))kind=RoadRules.KService;
      else if(chunk.Has(ref TruckType))kind=RoadRules.KTruck;
      // Bicycles carry PersonalCar too; their bans are the vanilla ForbidBicycles flag, never steered here.
      else if(chunk.Has(ref BicycleType))kind=0;
@@ -892,6 +895,9 @@ namespace RoadLaneLock
    {
     next.Clear();
     if(!Owners.TryGetComponent(lane,out var owner)||!Lanes.TryGetComponent(lane,out var from))return;
+    // Routes the hook makes up itself never drive into an access-restricted area (a park behind its gates,
+    // Park Adventures): only lanes open to all, or inside the area the vehicle is already in.
+    var area=CarLanes.TryGetComponent(lane,out var fromCar)?fromCar.m_AccessRestriction:Entity.Null;
     var owners=new NativeList<Entity>(8,Allocator.Temp);
     owners.Add(owner.m_Owner);
     if(Edges.TryGetComponent(owner.m_Owner,out var edge)){owners.Add(edge.m_Start);owners.Add(edge.m_End);}
@@ -904,6 +910,8 @@ namespace RoadLaneLock
      {
       var candidate=subs[i].m_SubLane;
       if(candidate==lane||(subs[i].m_PathMethods&PathMethod.Road)==0||!Lanes.TryGetComponent(candidate,out var to)||!from.m_EndNode.Equals(to.m_StartNode))continue;
+      var candidateArea=CarLanes.TryGetComponent(candidate,out var toCar)?toCar.m_AccessRestriction:Entity.Null;
+      if(candidateArea!=Entity.Null&&candidateArea!=area)continue;
       scratch.Clear();AddLane(candidate,0f,forbidden,ref scratch);
       if(scratch.Length>0&&(CarLanes[candidate].m_Flags&NetFlags.SideConnection)==0)next.Add(candidate);
      }
@@ -1315,7 +1323,7 @@ namespace RoadLaneLock
     LaneObjects=GetBufferLookup<LaneObject>(true),
     StoppedSince=stoppedSince,StallFree=stallFree,StopSamples=stopSamples.AsParallelWriter(),Frame=frame,
     Monitors=monitorMap,JamHeads=jamHeads,Watch=watch,WatchEvents=watchEvents.AsParallelWriter(),JamMisses=jamMisses.AsParallelWriter(),Signals=GetComponentLookup<LaneSignal>(true),
-    BanLanes=banLanes,BanRoads=banRoads,PersonalType=GetComponentTypeHandle<Game.Vehicles.PersonalCar>(true),BicycleType=GetComponentTypeHandle<Game.Vehicles.Bicycle>(true),TaxiType=GetComponentTypeHandle<Game.Vehicles.Taxi>(true),BusType=GetComponentTypeHandle<Game.Vehicles.PublicTransport>(true),TruckType=GetComponentTypeHandle<Game.Vehicles.DeliveryTruck>(true),HearseType=GetComponentTypeHandle<Game.Vehicles.Hearse>(true),PrefabType=GetComponentTypeHandle<Game.Prefabs.PrefabRef>(true),MotoPrefabs=motoPrefabs,
+    BanLanes=banLanes,BanRoads=banRoads,PersonalType=GetComponentTypeHandle<Game.Vehicles.PersonalCar>(true),BicycleType=GetComponentTypeHandle<Game.Vehicles.Bicycle>(true),TaxiType=GetComponentTypeHandle<Game.Vehicles.Taxi>(true),BusType=GetComponentTypeHandle<Game.Vehicles.PublicTransport>(true),TruckType=GetComponentTypeHandle<Game.Vehicles.DeliveryTruck>(true),HearseType=GetComponentTypeHandle<Game.Vehicles.Hearse>(true),ParkMaintenanceType=GetComponentTypeHandle<Game.Vehicles.ParkMaintenanceVehicle>(true),PrefabType=GetComponentTypeHandle<Game.Prefabs.PrefabRef>(true),MotoPrefabs=motoPrefabs,
     RouteType=GetComponentTypeHandle<Game.Routes.CurrentRoute>(true),LineExempt=lineExempt,Exempt=exempt.AsParallelWriter()
    },query,Dependency);
    Dependency=job;
@@ -1531,7 +1539,7 @@ namespace RoadLaneLock
    if(!em.Exists(v))return "已消失";
    if(em.HasComponent<Game.Vehicles.GarbageTruck>(v))return "垃圾车";
    if(em.HasComponent<Game.Vehicles.PostVan>(v))return "邮车";
-   if(em.HasComponent<Game.Vehicles.MaintenanceVehicle>(v))return "养护车";
+   if(em.HasComponent<Game.Vehicles.MaintenanceVehicle>(v)||em.HasComponent<Game.Vehicles.ParkMaintenanceVehicle>(v))return "养护车";
    if(em.HasComponent<Game.Vehicles.Ambulance>(v))return "救护车";
    if(em.HasComponent<Game.Vehicles.FireEngine>(v))return "消防车";
    if(em.HasComponent<Game.Vehicles.PoliceCar>(v))return "警车";

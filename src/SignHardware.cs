@@ -147,7 +147,7 @@ namespace RoadLaneLock
   {
    var texture=new Texture2D(width,height,TextureFormat.RGBA32,true){name=name,hideFlags=HideFlags.DontSave,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Trilinear,anisoLevel=8,ignoreMipmapLimit=true};
    texture.SetPixels32(pixels);
-   if(dump!=null){texture.Apply(true,false);try{System.IO.File.WriteAllBytes(dump,ImageConversion.EncodeToPNG(texture));}catch(System.Exception ex){Mod.Log.Warn("Texture dump: "+ex.Message);}texture.Apply(false,true);}
+   if(dump!=null&&Diagnostics.On){texture.Apply(true,false);try{System.IO.File.WriteAllBytes(dump,ImageConversion.EncodeToPNG(texture));}catch(System.Exception ex){Mod.Log.Warn("Texture dump: "+ex.Message);}texture.Apply(false,true);}
    else texture.Apply(true,true);
    return texture;
   }

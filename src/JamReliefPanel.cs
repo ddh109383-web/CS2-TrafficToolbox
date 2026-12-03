@@ -102,11 +102,13 @@ namespace RoadLaneLock
    foreach(var e in hook.RecentJams)
    {
     if(!runtime.Executor.Monitoring(e.Road,e.Direction)||!RoadInspector.IsRoad(EntityManager,e.Road))continue;
-    string reason=(e.Full?"转入车道已满，":"")+waits[e.Wait<4?e.Wait:0];
+    // Translated here: the card joins these into one line, which the panel cannot look up as a whole.
+    var wait=L.T(waits[e.Wait<4?e.Wait:0]);
+    string reason=e.Full?L.F("转入车道已满，{0}",wait):wait;
     uint ago=(now-e.Frame)/60;
     var chome=ChomeOf(e.Road);
-    rows.Add(new{Id=Id(e.Head),Road=RoadName(e.Road)+(chome!=null?" "+chome:""),Dir=Heading(e.Road,e.Direction),Reason=reason,Trigger=triggers[e.Trigger<4?e.Trigger:0],
-     Followers=e.Followers.Count,Live=hook.IsHeld(e.Head),Ago=ago<60?ago+" 秒前":(ago/60)+" 分钟前"});
+    rows.Add(new{Id=Id(e.Head),Road=RoadName(e.Road)+(chome!=null?" "+chome:""),Dir=L.T(Heading(e.Road,e.Direction)),Reason=reason,Trigger=L.T(triggers[e.Trigger<4?e.Trigger:0]),
+     Followers=e.Followers.Count,Live=hook.IsHeld(e.Head),Ago=ago<60?L.F("{0} 秒前",ago):L.F("{0} 分钟前",ago/60)});
     if(rows.Count>=4)break;
    }
    return rows;

@@ -21,7 +21,7 @@ namespace RoadLaneLock
   int ruleRevision=-1;float nextRuleCheck;
   Material yellow,asphalt;
 
-  static readonly int[] SpeedArt={20,30,40,50,60,70,80,100,120};
+  // Paint-speed-10 … Paint-speed-200, every 10 km/h (tools/paint-symbols.ps1).
 
   void UpdateRuleMarkings()
   {
@@ -43,9 +43,13 @@ namespace RoadLaneLock
    {
     if(crossingNodes.Contains(road)&&!RoadInspector.IsRoad(EntityManager,road))
     {
-     if(ruleDrawings.ContainsKey(road)||!EntityManager.Exists(road))continue;
+     if(!EntityManager.Exists(road)){RemoveRule(road);continue;}
+     // Redraw when the junction is rebuilt (moved, reshaped, roads added or replaced).
+     string nodeKey=NodeKey(road);
+     if(ruleKeys.TryGetValue(road,out var oldNode)&&oldNode==nodeKey)continue;
+     RemoveRule(road);
      var nodeDrawing=new Drawing();
-     if(DrawCrossings(road,nodeDrawing)){ruleDrawings[road]=nodeDrawing;ruleKeys[road]="node";}else DestroyDrawing(nodeDrawing);
+     if(DrawCrossings(road,nodeDrawing)){ruleDrawings[road]=nodeDrawing;ruleKeys[road]=nodeKey;}else DestroyDrawing(nodeDrawing);
      continue;
     }
     if(!RoadInspector.IsRoad(EntityManager,road)||!EntityManager.HasComponent<EdgeGeometry>(road)){RemoveRule(road);continue;}
@@ -57,6 +61,15 @@ namespace RoadLaneLock
     if(DrawRules(rules,road,drawing)){ruleDrawings[road]=drawing;ruleKeys[road]=key;}
     else DestroyDrawing(drawing);
    }
+  }
+
+  string NodeKey(Entity node)
+  {
+   var key=new System.Text.StringBuilder("node");
+   if(EntityManager.HasComponent<Game.Net.Node>(node))key.Append('|').Append(EntityManager.GetComponentData<Game.Net.Node>(node).m_Position);
+   if(EntityManager.HasComponent<NodeGeometry>(node)){var b=EntityManager.GetComponentData<NodeGeometry>(node).m_Bounds;key.Append('|').Append(b.min).Append(b.max);}
+   if(EntityManager.HasBuffer<ConnectedEdge>(node))foreach(var c in EntityManager.GetBuffer<ConnectedEdge>(node,true))key.Append('|').Append(c.m_Edge.Index).Append('.').Append(c.m_Edge.Version);
+   return key.ToString();
   }
 
   string Key(RoadRules rules,Entity road)
@@ -107,7 +120,7 @@ namespace RoadLaneLock
    bool any=false;
    rules.Speed.TryGetValue(road,out int speed);
    string speedArt=null;
-   if(speed>0){int best=SpeedArt[0];foreach(var n in SpeedArt)if(math.abs(n-speed)<math.abs(best-speed))best=n;speedArt="Paint-speed-"+best;}
+   if(speed>0)speedArt="Paint-speed-"+math.clamp((speed+5)/10*10,10,200);
    bool yellowRoad=rules.DoubleYellow.Contains(road);
    for(byte d=1;d<=2;d++)
    {

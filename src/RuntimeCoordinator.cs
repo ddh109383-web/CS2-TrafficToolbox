@@ -26,8 +26,8 @@ namespace RoadLaneLock
   }
   public bool EnsureActive()
   {
-   if(!Mod.ApiCompatible){Stop();Problem=L.T("游戏接口与本模组不兼容，车道规则已暂停。");return false;}
-   if(Mod.Settings!=null&&Mod.Settings.PauseOnGameUpdate&&!Mod.SupportedGame){Stop();Problem=L.T("游戏已更新，车道规则按设置暂停。");return false;}
+   if(!Mod.ApiCompatible){Stop();Problem=L.T("游戏接口与本模组不兼容，全部规则已暂停，规则照常保存。");return false;}
+   if(Mod.Settings!=null&&Mod.Settings.PauseOnGameUpdate&&!Mod.SupportedGame){Stop();Problem=L.T("游戏已更新，全部规则按设置暂停，规则照常保存。");return false;}
    if(!original.Enabled){Stop();Problem=L.T("原版车辆导航已被其他模组关闭，车道规则无法挂接。");return false;}
    if(!HookActive){hook.Enabled=true;HookActive=true;Mod.Log.Info("RoadLaneLock lane lock started.");Diagnostics.Event("laneHookStarted");}
    Problem="";return true;

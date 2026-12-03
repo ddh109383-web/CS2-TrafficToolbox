@@ -32,7 +32,7 @@ namespace RoadLaneLock
   }
   string ParkingStatus(Entity road)
   {
-   if(!Mod.SupportedGame)return "当前游戏版本不受支持，停车操作已停用。";
+   if(!Mod.RulesAllowed)return "停车规则已暂停：游戏接口不兼容，或游戏更新后按设置暂停。";
    if(!RoadInspector.IsRoad(EntityManager,road))return "选择一个路段，设置路边停车。";
    var count=parking.LaneCount(road);
    if(count==0)return parking.Contains(road)?"禁停规则已设；此路段当前没有可控制的路边泊位。":"此路段当前没有可控制的路边泊位。";

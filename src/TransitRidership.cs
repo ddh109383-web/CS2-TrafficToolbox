@@ -42,6 +42,7 @@ namespace RoadLaneLock
    return Game.Simulation.TimeSystem.GetDay(simulation.frameIndex,timeQuery.GetSingleton<TimeData>());
   }
 
+  readonly Stack<HashSet<Entity>> spare=new Stack<HashSet<Entity>>();
   protected override void OnUpdate()
   {
    int now=MonthNow();
@@ -63,16 +64,18 @@ namespace RoadLaneLock
     if(route==Entity.Null)continue;
     sampled.Add(v);
     var buffer=EntityManager.GetBuffer<Game.Vehicles.Passenger>(v,true);
-    bool primed=aboard.TryGetValue(v,out var before);
-    var after=new HashSet<Entity>();int boarded=0;
-    for(int i=0;i<buffer.Length;i++){var p=buffer[i].m_Passenger;after.Add(p);if(primed&&!before.Contains(p))boarded++;}
-    aboard[v]=after;
+    // One set per vehicle, refilled each sample (no new allocation per vehicle per second).
+    bool primed=aboard.TryGetValue(v,out var seen);
+    if(!primed)aboard[v]=seen=spare.Count>0?spare.Pop():new HashSet<Entity>();
+    int boarded=0;
+    if(primed)for(int i=0;i<buffer.Length;i++)if(!seen.Contains(buffer[i].m_Passenger))boarded++;
+    seen.Clear();for(int i=0;i<buffer.Length;i++)seen.Add(buffer[i].m_Passenger);
     if(boarded==0)continue;
     if(!lines.TryGetValue(route,out var c))lines[route]=c=new Count();
     c.Month+=boarded;sinceLog+=boarded;
    }
    stale.Clear();foreach(var v in aboard.Keys)if(!sampled.Contains(v))stale.Add(v);
-   foreach(var v in stale)aboard.Remove(v);
+   foreach(var v in stale){spare.Push(aboard[v]);aboard.Remove(v);}
    // About every 5 minutes at normal speed: a summary to check the counts against.
    if(++ticks>=300)
    {

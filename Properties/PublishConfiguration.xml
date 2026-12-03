@@ -1,0 +1,72 @@
+<Publish>
+	<!--Empty for the first upload. After it, put the id Paradox Mods gives here so later uploads update the same mod.-->
+	<ModId Value="170497" />
+	<DisplayName Value="Traffic Toolbox" />
+	<ShortDescription Value="Lane-level traffic rules you can see on the road: no lane change, speed limits, lane access by vehicle type, double yellow lines, no-crossing junctions, congestion relief and no parking." />
+	<LongDescription>
+Traffic Toolbox adds lane-level traffic rules to Cities: Skylines II. Every rule is painted on the road, so you can see on the street what it does.
+
+**Road rules**
+- No lane change on a section (solid white lines).
+- Speed limit per road. The number is painted on every lane, and route planning uses the new speed.
+- Double yellow line: closes driveway left turns, U-turns and mid-block crossings.
+- Lane access by vehicle type: cars, trucks, buses, taxis, motorbikes, bicycles and service vehicles. Each lane gets its own sign.
+
+**Junction rules**
+- No pedestrian crossing: crosswalks at the junction close, and people use a footbridge or another junction.
+
+**Congestion relief**
+- On roads you monitor, a queue head stuck waiting to turn gives up, drives straight on and finds a new route from the next junction.
+
+**Traffic info**
+- Live vehicle mix, average flow against the speed limit, a radar of the game's bottlenecks.
+- 6 h / 24 h trend with rule changes marked.
+- Who uses a congested road: vehicle types, and whether they pass through or are headed nearby.
+
+**Roadside parking**
+- No-parking rules with signs.
+
+**Public transport**
+- Line overview, line naming and a line colour palette.
+
+**Good to know**
+- Rules are saved with the city. Changed lanes are put back before every save, so removing the mod leaves the city's roads as the game made them.
+- If a game update changes something the mod relies on, its rules pause on their own and stay saved. A setting can also pause them after every game update until the mod is updated.
+- If another mod turns off the game's own vehicle navigation, the lane rules cannot attach and say so in the panel.
+- Interface languages: English, Simplified Chinese, Traditional Chinese. Settings can export a template for other languages.
+
+---
+
+交通工具箱为《都市：天际线 2》加入车道级的交通规则。每条规则都会画在路面上，路上就看得到规则在管什么。
+
+- **路段规则**：禁止变道（白实线）；按路段限速（每条车道刷数字，寻路也按新限速算）；双黄线（封住出入口左转、掉头和路段中间的横穿）；按车型分道（私家车、货车、公交、出租、摩托车、自行车、市政车），每条车道各有标志。
+- **路口规则**：禁止行人过街，人行横道关闭，行人改走天桥或别的路口。
+- **拥堵疏导**：监测路段上，等转弯卡住的头车放弃转弯直行，到下一个路口再重新找路。
+- **交通信息**：实时车型构成、平均流速、原版堵点雷达、6 小时和 24 小时走势、「谁在用这条路」。
+- **路边停车**：禁停规则，带禁停牌。
+- **公共交通**：线路总览、线路命名、线路色板。
+
+规则随城市存档保存；每次存档前会先撤回对车道的改动，卸载模组后道路恢复原样。游戏更新若改动了模组依赖的内容，规则会自动暂停并照常保存。
+	</LongDescription>
+	<Thumbnail Value="Properties/Thumbnail.jpg" />
+	<!--Screenshots from the game, in page order (copied from D:\CS2-TrafficToolbox).-->
+	<Screenshot Value="Properties/Screenshot02.jpg" />
+	<Screenshot Value="Properties/Screenshot08.jpg" />
+	<Screenshot Value="Properties/Screenshot06.jpg" />
+	<Screenshot Value="Properties/Screenshot07.jpg" />
+	<Screenshot Value="Properties/Screenshot03.jpg" />
+	<Screenshot Value="Properties/Screenshot04.jpg" />
+	<Screenshot Value="Properties/Screenshot05.jpg" />
+	<Screenshot Value="Properties/Screenshot01.jpg" />
+	<Screenshot Value="Properties/Screenshot09.jpg" />
+	<Screenshot Value="Properties/Screenshot10.jpg" />
+	<Tag Value="Code Mod" />
+	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/traffic-toolbox-feedback-bug-reports.1952927/" />
+	<ModVersion Value="0.3.20" />
+	<GameVersion Value="1.7.*" />
+	<ChangeLog>
+- Fixed: in Traffic info, the vehicle mix legend was partly hidden behind the trend box.
+- 修复：交通信息里车辆构成的图例被走势框挡住。
+	</ChangeLog>
+	<ExternalLink Type="github" Url="https://github.com/ddh109383-web/CS2-TrafficToolbox" />
+</Publish>

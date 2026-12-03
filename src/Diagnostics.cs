@@ -21,6 +21,8 @@ namespace RoadLaneLock
     folder=Path.Combine(root,"Logs");Directory.CreateDirectory(folder);return folder;
    }
   }
+  // Player switch (settings → 诊断日志). Nothing is written to disk while it is off.
+  internal static bool On=>Mod.Settings!=null&&Mod.Settings.DiagnosticLogging;
   internal static string SnapshotPath=>Path.Combine(Folder,"RoadLaneLock-diag.json");
   internal static string EventPath=>Path.Combine(Folder,"RoadLaneLock-events.jsonl");
   static readonly object gate=new object();
@@ -47,6 +49,7 @@ namespace RoadLaneLock
   }
   internal static void Event(string kind,object data=null)
   {
+   if(!On)return;
    try{
     var line=JsonConvert.SerializeObject(new {UTC=DateTime.UtcNow.ToString("o"),Game=GameTime,Version=Mod.Version,Kind=kind,Data=data});
     lock(gate){
@@ -115,6 +118,7 @@ namespace RoadLaneLock
   float next,dumpAt=-1;string last;bool dumped;
   protected override void OnUpdate()
   {
+   if(!Diagnostics.On)return;
    if(!dumped&&Game.SceneFlow.GameManager.instance!=null&&Game.SceneFlow.GameManager.instance.gameMode==GameMode.Game){
     if(dumpAt<0)dumpAt=UnityEngine.Time.unscaledTime+20;
     else if(UnityEngine.Time.unscaledTime>=dumpAt){dumped=true;try{Diagnostics.DumpMaterials();}catch(Exception ex){Mod.Log.Warn("Material census: "+ex.Message);}}

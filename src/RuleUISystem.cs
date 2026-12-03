@@ -35,14 +35,13 @@ namespace RoadLaneLock
   private void ShowVehicles()
   {
    parkingOpen=false;monitorOpen=false;transitOpen=false;viewingVehicles=true;picker.UseNativeSelection();trafficCache=null;hoverTraffic=Entity.Null;
-   if(recorder.Recording)recorder.Stop(); // the old per-vehicle recorder is retired
   }
   private string SelectedVehicleId()
   {
    var e=selectedInfo.selectedEntity;
    return EntityManager.Exists(e)&&EntityManager.HasComponent<Game.Vehicles.Vehicle>(e)&&!EntityManager.HasComponent<Game.Common.Deleted>(e)?Id(e):null;
   }
-  private string status="测试版：选择路段后开启规则。当前尚未完成实机验收。";
+  private string status="选择路段后设置规则。";
   private RuntimeCoordinator runtime;
   private string session=Guid.NewGuid().ToString("N"),last;
   private int ticks;
@@ -72,7 +71,6 @@ namespace RoadLaneLock
    }
    if(json!=lastPose){lastPose=json;pose.Update(json);}
   }
-  private VehicleRecorder recorder;
   // Middle of the chosen road, a little above it: where the read-only badges of other active rules sit.
   private RoadPickTool.Anchor? MidAnchor(Entity road)
   {
@@ -87,7 +85,7 @@ namespace RoadLaneLock
   private class Request {public string Session {get;set;} public int Index {get;set;} public int Version {get;set;} public byte Direction {get;set;} public bool Enable {get;set;}}
   protected override void OnCreate()
   {
-   base.OnCreate();recorder=World.GetOrCreateSystemManaged<VehicleRecorder>();picker=World.GetOrCreateSystemManaged<RoadPickTool>();runtime=World.GetOrCreateSystemManaged<RuntimeCoordinator>();
+   base.OnCreate();picker=World.GetOrCreateSystemManaged<RoadPickTool>();runtime=World.GetOrCreateSystemManaged<RuntimeCoordinator>();
    selectedInfo=World.GetOrCreateSystemManaged<SelectedInfoUISystem>();
    InitTransit();InitParking();InitLaneControl();InitJamRelief();InitTrafficInfo();InitStreetNames();InitPanelExtras();InitLaneRules();InitTrafficInsights();
    AddBinding(new TriggerBinding("RoadLaneLock","showVehicles",()=>{ShowVehicles();Publish();}));
@@ -149,11 +147,12 @@ namespace RoadLaneLock
    // Any other page (or closing) takes the picker out of junction mode.
    if(junctionOpen&&(!picker.Active||!picker.NodeMode))junctionOpen=false;
    SampleEffects();
+   SampleTrendInBackground();
    if(++ticks%10==0 || picker.Selected!=describedRoad)Publish();PublishPose();DrawRoadOverlays();DrawTransit();
    try{CheckNewLines();}catch(Exception ex){namingCheckAt=UnityEngine.Time.unscaledTime+30f;Mod.Log.Warn("线路自动命名失败："+ex);}
    try{CheckTransitAutoOpen();}catch(Exception ex){Mod.Log.Warn("公共交通自动打开失败："+ex.Message);}}
   protected override void OnGameLoadingComplete(Purpose purpose,GameMode mode)
-  {base.OnGameLoadingComplete(purpose,mode);parkingOpen=false;monitorOpen=false;viewingVehicles=false;recordFeedback=null;lastRoadShape=null;recordedSelection=0;highlightedLine=null;transitOpen=false;hidden.Clear();lastTransit=null;activeMode="*";highlightedVehicle=null;vehicleDots.Clear();junctionOpen=false;laneTab="lane";focusable.Clear();issueStreaks.Clear();ticketPolicy=Entity.Null;lastTransitMeta=null;ResetNaming();picker.ResetSelection();Hook?.ResetStats();stats=new StatsSnapshot();transitFocus=null;lastNative=Entity.Null;ownSelection=Entity.Null;description=null;describedRoad=Entity.Null;session=Guid.NewGuid().ToString("N");last=null;status="规则随城市存档恢复。测试版尚需核对实际行驶效果。";}
+  {base.OnGameLoadingComplete(purpose,mode);parkingOpen=false;monitorOpen=false;viewingVehicles=false;recordFeedback=null;lastRoadShape=null;recordedSelection=0;highlightedLine=null;transitOpen=false;hidden.Clear();lastTransit=null;activeMode="*";highlightedVehicle=null;vehicleDots.Clear();junctionOpen=false;laneTab="lane";focusable.Clear();issueStreaks.Clear();ticketPolicy=Entity.Null;lastTransitMeta=null;ResetNaming();picker.ResetSelection();Hook?.ResetStats();stats=new StatsSnapshot();transitFocus=null;lastNative=Entity.Null;ownSelection=Entity.Null;description=null;describedRoad=Entity.Null;session=Guid.NewGuid().ToString("N");last=null;status="规则已随城市存档恢复。";}
   private readonly System.Collections.Generic.List<Entity> ruleOverlayRoads=new System.Collections.Generic.List<Entity>();
   private readonly System.Collections.Generic.HashSet<Entity> monitorOverlayRoads=new System.Collections.Generic.HashSet<Entity>();
   private int overlayRevision=-1;
@@ -219,7 +218,6 @@ namespace RoadLaneLock
    if(viewingVehicles)DrawHeatOverlay(buffer);
    if(!monitorOpen&&!viewingVehicles&&laneTab=="lane")foreach(var road in ruleOverlayRoads)DrawLaneDividers(buffer,road,executor.DirectionMask(road));
    if(!monitorOpen&&!viewingVehicles&&laneTab!="lane")DrawLaneRuleOverlay(buffer);
-   if(recorder.Recording)foreach(var road in recorder.RecordingRoads)Stripe(road,0.50f,new UnityEngine.Color32(217,118,255,255),1.3f);
    // Monitored directions: pale mint chevrons; red while a head qualifies but has not left,
    // bright green for a while after a released head drove off.
    if(monitorOpen)foreach(var road in monitorOverlayRoads)
@@ -265,8 +263,12 @@ namespace RoadLaneLock
    if(EntityManager.HasComponent<Game.Net.Aggregated>(e)){var street=EntityManager.GetComponentData<Game.Net.Aggregated>(e).m_Aggregate;if(EntityManager.Exists(street))e=street;}
    return names.GetRenderedLabelName(e);
   }
+  int lostSeen;
   private void Publish()
   {
+   // A road rebuilt with another lane count lost its 限行: say which.
+   var lostRules=Rules;
+   if(lostRules!=null&&lostRules.LostRevision!=lostSeen){lostSeen=lostRules.LostRevision;if(lostRules.LostBans.Count>0){var lost=lostRules.LostBans[lostRules.LostBans.Count-1];status=L.F("{0}：车道数变了，这里原来的限行已取消，请重新设置。",RoadName(lost)??"");}}
    var e=picker.Selected;
    bool valid=RoadInspector.IsRoad(EntityManager,e);
    int mask=valid?runtime.Executor.DirectionMask(e):0;
@@ -289,9 +291,9 @@ namespace RoadLaneLock
    var controls=new[]{first.HasValue?new {Direction=1,On=(mask&1)!=0}:null,second.HasValue?new {Direction=2,On=(mask&2)!=0}:null};
    if(e!=describedRoad){describedRoad=e;description=RoadRuleService.Describe(EntityManager,e);}
    bool laneView=picker.Active&&!parkingOpen&&!monitorOpen&&!viewingVehicles&&!transitOpen&&!junctionOpen;
-   var json=JsonConvert.SerializeObject(new {LaneTab=laneTab,LaneRules=laneView&&valid&&!picker.Picking?LaneRulesFor(e):null,JunctionOpen=junctionOpen,Junction=junctionOpen?JunctionInfo():null,SpeedRange=laneView&&picker.RangeMode?RangeInfo():null,TransitExempt=Hook?.ExemptCount??0,RuleRoads=laneView?RuleRoads():null,RoadExtras=laneView&&valid&&!picker.Picking?SelectedRoadExtras(e):null,Session=session,Index=e.Index,Version=e.Version,Valid=valid,Controls=controls,ParkingOpen=parkingOpen,ParkingOn=parking.Contains(e),ParkingCount=parking.Count,ParkingStatus=ParkingStatus(e),ParkingReady=Mod.SupportedGame,DiagPath=Diagnostics.SnapshotPath,
-    RecordingSelected=valid&&recorder.IsRecordingRoad(e),MonitorOpen=monitorOpen,Traffic=viewingVehicles?TrafficInfo():null,MonitorRoads=monitorOpen?MonitorRoads():null,MonitorCount=monitorOpen?MonitoredDirections():0,JamEvents=monitorOpen?JamEvents():null,JamReady=runtime.HookActive,SelectedShape=monitorOpen&&valid&&!picker.Picking?RoadShape(e):null,Heading1=monitorOpen&&valid?Heading(e,1):null,Heading2=monitorOpen&&valid?Heading(e,2):null,MonitorMask=(runtime.Executor.Monitoring(e,1)?1:0)|(runtime.Executor.Monitoring(e,2)?2:0),MonitorMessage=runtime.Problem.Length>0?runtime.Problem:null,RoadName=valid?RoadName(e):null,Street=(laneView||monitorOpen||parkingOpen)&&valid&&!picker.Picking?SelectedStreet(e):null,PaintText=laneView?PaintText():null,NativePanel=EntityManager.Exists(selectedInfo.selectedEntity)&&selectedInfo.selectedEntity!=Entity.Null,TransitFocus=transitOpen?transitFocus:null,
-    LaneStats=laneView?new{Total=stats.TotalExits,Road=valid?Count(stats.Exits,e):0}:null,JamStats=monitorOpen?new{Total=stats.TotalJams,Followers=stats.TotalFollowers,Road=valid?Count(stats.Jams,e):0,RoadFollowers=valid?Count(stats.Followers,e):0}:null,ParkStats=parkingOpen?new{Total=stats.TotalCleared,Road=valid?Count(stats.Cleared,e):0,Auto=Mod.Settings==null||Mod.Settings.ClearParkedOnBan}:null,TransitOpen=transitOpen,ViewingVehicles=viewingVehicles,PickingRecordRoad=viewingVehicles&&picker.Picking,RecordFeedback=recordFeedback,RecordedSelection=recordedSelection,LastRoadShape=lastRoadShape,HoverShape=picker.Picking?RoadShape(picker.Hovered):null,VehicleId=SelectedVehicleId(),ToolActive=parkingOpen||monitorOpen||picker.Active||transitOpen||viewingVehicles||junctionOpen,SelectionRevision=picker.SelectionRevision,AnchorX=picker.AnchorX,AnchorY=picker.AnchorY,RecordingRoadCount=recorder.RoadCount,Recording=recorder.Recording,RecordingStatus=recorder.Status,RecordingPath=recorder.FilePath,RecordingFrames=recorder.Frames,RecordingVehicles=recorder.Vehicles,RecordingMs=recorder.LastMilliseconds,Picking=picker.Picking,HoverName=picker.Picking&&RoadInspector.IsRoad(EntityManager,picker.Hovered)?RoadName(picker.Hovered):null,HoverHasRule=picker.HoveredHasRule,HoverIndex=picker.Hovered.Index,HoverValid=picker.Hovered!=Entity.Null,
+   var json=JsonConvert.SerializeObject(new {LaneTab=laneTab,LaneRules=laneView&&valid&&!picker.Picking?LaneRulesFor(e):null,JunctionOpen=junctionOpen,Junction=junctionOpen?JunctionInfo():null,SpeedRange=laneView&&picker.RangeMode?RangeInfo():null,TransitExempt=Hook?.ExemptCount??0,RuleRoads=laneView?RuleRoads():null,RoadExtras=laneView&&valid&&!picker.Picking?SelectedRoadExtras(e):null,Session=session,Index=e.Index,Version=e.Version,Valid=valid,Controls=controls,ParkingOpen=parkingOpen,ParkingOn=parking.Contains(e),ParkingCount=parking.Count,ParkingStatus=ParkingStatus(e),ParkingReady=Mod.RulesAllowed,DiagPath=Diagnostics.On?Diagnostics.SnapshotPath:null,
+    MonitorOpen=monitorOpen,Traffic=viewingVehicles?TrafficInfo():null,MonitorRoads=monitorOpen?MonitorRoads():null,MonitorCount=monitorOpen?MonitoredDirections():0,JamEvents=monitorOpen?JamEvents():null,JamReady=runtime.HookActive,SelectedShape=monitorOpen&&valid&&!picker.Picking?RoadShape(e):null,Heading1=monitorOpen&&valid?Heading(e,1):null,Heading2=monitorOpen&&valid?Heading(e,2):null,MonitorMask=(runtime.Executor.Monitoring(e,1)?1:0)|(runtime.Executor.Monitoring(e,2)?2:0),MonitorMessage=runtime.Problem.Length>0?runtime.Problem:null,RoadName=valid?RoadName(e):null,Street=(laneView||monitorOpen||parkingOpen)&&valid&&!picker.Picking?SelectedStreet(e):null,PaintText=laneView?PaintText():null,NativePanel=EntityManager.Exists(selectedInfo.selectedEntity)&&selectedInfo.selectedEntity!=Entity.Null,TransitFocus=transitOpen?transitFocus:null,
+    LaneStats=laneView?new{Total=stats.TotalExits,Road=valid?Count(stats.Exits,e):0}:null,JamStats=monitorOpen?new{Total=stats.TotalJams,Followers=stats.TotalFollowers,Road=valid?Count(stats.Jams,e):0,RoadFollowers=valid?Count(stats.Followers,e):0}:null,ParkStats=parkingOpen?new{Total=stats.TotalCleared,Road=valid?Count(stats.Cleared,e):0,Auto=Mod.Settings==null||Mod.Settings.ClearParkedOnBan}:null,TransitOpen=transitOpen,ViewingVehicles=viewingVehicles,PickingRecordRoad=viewingVehicles&&picker.Picking,RecordFeedback=recordFeedback,RecordedSelection=recordedSelection,LastRoadShape=lastRoadShape,HoverShape=picker.Picking?RoadShape(picker.Hovered):null,VehicleId=SelectedVehicleId(),ToolActive=parkingOpen||monitorOpen||picker.Active||transitOpen||viewingVehicles||junctionOpen,SelectionRevision=picker.SelectionRevision,AnchorX=picker.AnchorX,AnchorY=picker.AnchorY,Picking=picker.Picking,HoverName=picker.Picking&&RoadInspector.IsRoad(EntityManager,picker.Hovered)?RoadName(picker.Hovered):null,HoverHasRule=picker.HoveredHasRule,HoverIndex=picker.Hovered.Index,HoverValid=picker.Hovered!=Entity.Null,
     Requested=mask!=0,SavedCount=runtime.Executor.SavedRoadCount,PendingCount=runtime.Executor.ProtectedRoadCount,Effective=mask!=0&&runtime.RulesActive,ExecutorReady=runtime.Problem.Length==0,Description=valid?description:null,Enabled=runtime.RulesActive,Status=runtime.Problem.Length>0?runtime.Problem:status});
    if(json!=last){last=json;state.Update(json);}
   }

@@ -81,7 +81,7 @@ namespace RoadLaneLock
   }
   internal void SetRule(Entity road,bool enabled)
   {
-   if(!Mod.SupportedGame||!RoadInspector.IsRoad(EntityManager,road))return;
+   if(!RoadInspector.IsRoad(EntityManager,road))return;
    if(enabled?roads.Add(road):roads.Remove(road)){Revision++;Mod.Log.Info("Parking rule "+road+": "+enabled);}
    if(enabled)clearQueue.Add(road);else clearQueue.Remove(road);
   }
@@ -127,7 +127,10 @@ namespace RoadLaneLock
   public void SetDefaults(Context context){roads.Clear();}
   protected override void OnUpdate()
   {
-   if(Suspended||!Mod.SupportedGame||(roads.Count==0&&owned.Count==0))return;
+   if(Suspended)return;
+   // Paused (API changed, or the player paused after a game update): hand every lane back and wait.
+   if(!Mod.RulesAllowed){if(owned.Count>0){foreach(var lane in owned)Release(lane,true);owned.Clear();Revision++;}return;}
+   if(roads.Count==0&&owned.Count==0)return;
    // Newly banned roads, and every banned road once after loading: clear cars parked before the ban.
    if(ClearEnabled&&(sweepAll||clearQueue.Count>0))
    {

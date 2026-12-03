@@ -6,7 +6,7 @@ param([string]$Out=(Join-Path $PSScriptRoot '..\ui'))
 Add-Type -AssemblyName System.Drawing
 function New-Canvas($w,$h){$b=New-Object System.Drawing.Bitmap($w,$h,[System.Drawing.Imaging.PixelFormat]::Format32bppArgb);$g=[System.Drawing.Graphics]::FromImage($b);$g.Clear([System.Drawing.Color]::Transparent);$g.TextRenderingHint='AntiAliasGridFit';$g.SmoothingMode='AntiAlias';return @($b,$g)}
 $format=New-Object System.Drawing.StringFormat;$format.Alignment='Center';$format.LineAlignment='Center';$format.FormatFlags='NoWrap'
-foreach($n in 20,30,40,50,60,70,80,100,120){
+foreach($n in (1..20|ForEach-Object{$_*10})){
  $b,$g=New-Canvas 96 64
  $size=64
  do{$font=New-Object System.Drawing.Font('Bahnschrift SemiBold Condensed',$size,[System.Drawing.FontStyle]::Regular,[System.Drawing.GraphicsUnit]::Pixel);$m=$g.MeasureString("$n",$font,1000,$format);if($m.Width -le 92 -and $m.Height -le 76){break};$font.Dispose();$size--}while($size -gt 10)
