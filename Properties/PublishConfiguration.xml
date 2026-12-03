@@ -62,11 +62,11 @@ Traffic Toolbox adds lane-level traffic rules to Cities: Skylines II. Every rule
 	<Screenshot Value="Properties/Screenshot10.jpg" />
 	<Tag Value="Code Mod" />
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/traffic-toolbox-feedback-bug-reports.1952927/" />
-	<ModVersion Value="0.3.20" />
+	<ModVersion Value="0.3.22" />
 	<GameVersion Value="1.7.*" />
 	<ChangeLog>
-- Fixed: in Traffic info, the vehicle mix legend was partly hidden behind the trend box.
-- 修复：交通信息里车辆构成的图例被走势框挡住。
+- Fixed: with the Vanilla theme, the lane change buttons on the road stayed white and their icon was hard to see. They now use the theme colours.
+- 修复：原版风格配色下，路面上的变道按钮仍是白底、图标看不清，现在跟随配色。
 	</ChangeLog>
 	<ExternalLink Type="github" Url="https://github.com/ddh109383-web/CS2-TrafficToolbox" />
 </Publish>

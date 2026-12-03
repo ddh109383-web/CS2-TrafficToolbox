@@ -102,6 +102,8 @@ namespace RoadLaneLock
   int FlowHoursAgo(float hours)
   {
    long want=(SimFrame-(long)(TicksPerDay*hours/24f))/BucketTicks;
+   // Not recorded that far back yet (history starts with each game session).
+   if(history.Count==0||history[0].Index>want)return -1;
    foreach(var b in history)if(b.Index>=want&&b.Samples>0)return (int)math.round(b.FlowSum/b.Samples);
    return -1;
   }

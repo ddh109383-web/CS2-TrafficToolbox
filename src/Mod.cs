@@ -11,7 +11,7 @@ namespace RoadLaneLock
  public sealed class Mod:IMod
  {
   internal static readonly ILog Log=LogManager.GetLogger("RoadLaneLock").SetShowsErrorsInUI(false);
-  internal const string Version="0.3.20-alpha";
+  internal const string Version="0.3.22-alpha";
   // SupportedGame: Game.dll is the build this version was tested on (advisory only).
   // ApiCompatible: every game type and field the lane lock reads or writes is still there.
   internal static bool SupportedGame;

@@ -146,7 +146,7 @@ const panelStyles=`
 .rll-tiles{display:flex;margin:10rem -3rem 8rem}.rll-tile{flex:1;min-width:0;display:flex;align-items:center;margin:0 3rem;padding:8rem;border:1rem solid #e3dcf5;border-top-color:#c9bdf0;border-radius:12rem;background:#f6f2fd}
 .rll-tile[data-tone="amber"]{border-color:#f0c77a;border-top-color:#c98512}.rll-tile svg{width:30rem;height:30rem;flex-shrink:0;margin-right:7rem}.rll-tile small{display:block;font-size:11rem}.rll-tile strong{display:block;font-size:17rem;animation:rll-arrive 180ms ease-out}.rll-tile[data-tone="amber"] strong{color:#c98512}
 .rll-mix{display:flex;height:7rem;margin:2rem 0 4rem;border-radius:4rem;overflow:hidden;background:#e3dcf5}.rll-mix>span{height:100%;transition:width 230ms ease}
-.rll-mix-labels{display:block;flex-shrink:0;line-height:17rem;font-size:11rem;color:#6c6290}.rll-mix-labels span{display:inline-block;margin-right:10rem;white-space:nowrap}.rll-mix-labels i{display:inline-block;width:8rem;height:8rem;margin-right:4rem;border-radius:2rem}
+.rll-mix-labels{flex-shrink:0;line-height:17rem;font-size:11rem;color:#6c6290}.rll-mix-row{display:flex;flex-direction:row;flex-shrink:0}.rll-mix-row span{display:flex;flex-direction:row;align-items:center;width:25%;white-space:nowrap}.rll-mix-labels i{width:8rem;height:8rem;flex-shrink:0;margin-right:4rem;border-radius:2rem}
 .rll-spot{display:flex;flex-direction:column;align-items:stretch;width:100%;margin-top:6rem;padding:8rem 10rem;box-sizing:border-box;border:1rem solid #e3dcf5;border-top-color:#d2c7f0;border-radius:12rem;background:#f6f2fd;text-align:left}
 .rll-spot:hover{border-color:#c9bdf0;border-top-color:#7a5fd6;background:#efe8fb}.rll-spot-top{display:flex;align-items:center}.rll-spot-top strong{flex:1;min-width:0;font-size:13rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rll-spot-top .rll-pill{margin-left:5rem}
 .rll-spot-flow{display:flex;align-items:center;margin-top:5rem}.rll-spot-flow i{flex:1;height:5rem;border-radius:3rem;background:#c9bdf0;overflow:hidden;display:flex}.rll-spot-flow b{display:block;height:100%}.rll-spot-flow small{margin-left:8rem;font-size:11rem;color:#4b4170!important}
@@ -327,7 +327,7 @@ function RoadPins({state,controls,selected,toggle,hover}){
 function directionButton(c,selected,toggle,pin,angle,hover){
  const active=selected===c.Direction;
  const style={display:'flex',alignItems:'center',justifyContent:pin?'center':'space-between',fontFamily:'var(--fontFamily)',color:palette.ink,background:C('#f6f2fd','background'),border:'1px solid '+(active?palette.selected:C('#c9bdf0','selected')),borderRadius:'8rem',cursor:'pointer',pointerEvents:'auto',boxSizing:'border-box'};
- if(pin)Object.assign(style,{position:'absolute',left:(pin.x-pinSize/2)+'px',top:(pin.y-pinSize/2)+'px',width:pinSize+'px',height:pinSize+'px',padding:0,borderRadius:'13px',background:'rgba(253,252,255,0.98)',border:'2px solid '+(active?palette.selected:C('#c9bdf0','selected')),boxShadow:'0 2px 6px rgba(0,0,0,0.72)'});
+ if(pin)Object.assign(style,{position:'absolute',left:(pin.x-pinSize/2)+'px',top:(pin.y-pinSize/2)+'px',width:pinSize+'px',height:pinSize+'px',padding:0,borderRadius:'13px',background:uiTheme==='vanilla'?vanillaValue('rgba(253,252,255,.97)','background'):'rgba(253,252,255,0.98)',border:'2px solid '+(active?palette.selected:C('#c9bdf0','selected')),boxShadow:'0 2px 6px rgba(0,0,0,0.72)'});
  else Object.assign(style,{flex:1,minWidth:0,flexDirection:'column',padding:'9rem',margin:'2rem'});
  const symbol=roadIcon('lane',c.On,pin?.angle??angle??0,pin?34:34,active?palette.selected:palette.ink);
  return h('button',{key:c.Direction,type:'button',className:'rll-direction',title:c.On?'禁止变道':'可变道',onMouseEnter:()=>{if(pin)holdPin('lane'+c.Direction,pin.x,pin.y);hover?.(c.Direction);},onMouseLeave:()=>{if(pin)releasePin('lane'+c.Direction);hover?.(0);},onFocus:()=>hover?.(c.Direction),onBlur:()=>hover?.(0),role:'switch','aria-checked':c.On,'aria-label':(pin?'路面方向 ':'切换方向 ')+c.Direction,onMouseDown:e=>e.stopPropagation(),onClick:e=>{e?.stopPropagation();toggle(c);},style},
@@ -1569,7 +1569,8 @@ function Panel(){
        more>0&&h('text',{x:34,y:34,textAnchor:'end',fontSize:6,fill:'#ffb3b3'},'+'+more));
       return tile('堵点',b+' 处',0,'',b>0||red>0,radar,m>0?tr('疏导路段 {0} 段 · {1} 段红',m,red):tr('原版堵点图标'));})()),
     h('div',{key:'mix',className:'rll-mix','aria-label':'车辆构成'},...kinds.filter(k=>k.Count>0).map(k=>h('span',{key:k.Name,style:{width:(k.Count*100/total)+'%',backgroundColor:k.color}}))),
-    h('div',{key:'mixl',className:'rll-mix-labels'},...kinds.filter(k=>k.Count>0).map(k=>h('span',{key:k.Name},h('i',{style:{backgroundColor:k.color}}),k.Name+' '+k.pct+'%'))),
+    // Fixed rows of four: Gameface squashes a wrapping row inside the panel's column.
+    h('div',{key:'mixl',className:'rll-mix-labels'},...(l=>{const rows=[];for(let i=0;i<l.length;i+=4)rows.push(l.slice(i,i+4));return rows;})(kinds.filter(k=>k.Count>0)).map((row,r)=>h('div',{key:'r'+r,className:'rll-mix-row'},...row.map(k=>h('span',{key:k.Name},h('i',{style:{backgroundColor:k.color}}),k.Name+' '+k.pct+'%'))))),
     h(TrendChart,{key:'trend',hist:t.History}),
     h('div',{key:'head',className:'rll-listhead'},h('span',null,'最堵的地方'),spots.length>0&&h('small',null,'点一下飞过去')),
     ...(spots.length?spots.map(x=>h('button',{key:x.Id,type:'button',className:'rll-spot','aria-label':'定位 '+x.Name,title:'点击移动镜头到这里',

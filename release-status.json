@@ -1,7 +1,7 @@
 {
-  "Version": "0.3.20-alpha",
+  "Version": "0.3.22-alpha",
   "Installable": true,
   "Channel": "paradox-mods",
   "LiveVerified": false,
-  "Reason": "0.3.20: the vehicle-mix legend in Traffic info is no longer covered by the trend box. 0.3.19 added Export logs. First published as 0.3.18 on Paradox Mods (id 170497); live verification pending with the subscribed version."
+  "Reason": "0.3.22: lane-change road buttons follow the Vanilla theme (were white with a pale icon). 0.3.21: vehicle-mix legend back in rows (four per row); \"1 hour ago\" flow only once an hour has been recorded. 0.3.20 stopped the trend box covering the legend. 0.3.19 added Export logs. First published as 0.3.18 on Paradox Mods (id 170497); live verification pending with the subscribed version."
 }
