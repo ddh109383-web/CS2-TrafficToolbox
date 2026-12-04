@@ -2,7 +2,7 @@
 
 A Cities: Skylines II code mod for lane-level traffic rules. Every rule is painted on the road, so you can see on the street what the rule does.
 
-Status: **alpha (0.3.22)**, on Paradox Mods (id 170497). The internal name is `RoadLaneLock`, and saves use it.
+Status: **alpha (0.3.27)**, on Paradox Mods (id 170497). The internal name is `RoadLaneLock`, and saves use it.
 
 [中文说明](#中文说明)
 
@@ -24,7 +24,7 @@ Status: **alpha (0.3.22)**, on Paradox Mods (id 170497). The internal name is `R
 - **Roadside parking**: no-parking rules with signs.
 - **Public transport**: line overview, line naming and a line colour palette.
 
-The interface follows the game language: English, Simplified Chinese and Traditional Chinese are built in. Settings can export a template for other languages.
+The interface follows the game language and covers all twelve languages the game offers: English, Simplified and Traditional Chinese, Japanese, Korean, German, French, Spanish, Italian, Brazilian Portuguese, Polish and Russian. Settings can export a template to improve a translation.
 
 ## Building
 
@@ -66,7 +66,7 @@ node tests/palette.test.mjs
 
 交通工具箱是《都市：天际线 2》的代码模组，做车道级的交通规则。每条规则都会画到路面上，路上看得到规则在管什么。
 
-当前是 **alpha 0.3.22**，已上架 Paradox Mods（编号 170497）。内部名叫 `RoadLaneLock`，存档里用的也是这个名字。
+当前是 **alpha 0.3.27**，已上架 Paradox Mods（编号 170497）。内部名叫 `RoadLaneLock`，存档里用的也是这个名字。
 
 - **路段规则**
   - 禁止变道（白实线）。

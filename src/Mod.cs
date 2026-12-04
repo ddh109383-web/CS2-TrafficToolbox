@@ -11,7 +11,7 @@ namespace RoadLaneLock
  public sealed class Mod:IMod
  {
   internal static readonly ILog Log=LogManager.GetLogger("RoadLaneLock").SetShowsErrorsInUI(false);
-  internal const string Version="0.3.22-alpha";
+  internal const string Version="0.3.27-alpha";
   // SupportedGame: Game.dll is the build this version was tested on (advisory only).
   // ApiCompatible: every game type and field the lane lock reads or writes is still there.
   internal static bool SupportedGame;
@@ -52,6 +52,7 @@ namespace RoadLaneLock
    u.UpdateBefore<LaneHookSystem,CarNavigationSystem>(SystemUpdatePhase.LoadSimulation);
    u.UpdateAfter<LaneHookSystem,RuntimeCoordinator>(SystemUpdatePhase.GameSimulation);
    u.UpdateAfter<LaneHookSystem,RuntimeCoordinator>(SystemUpdatePhase.LoadSimulation);
+   u.UpdateAt<TaxiHurrySystem>(SystemUpdatePhase.GameSimulation);
    u.World.GetOrCreateSystemManaged<ParkingSystem>().Enabled=true;
    u.UpdateBefore<ParkingSystem,Game.Pathfind.LanesModifiedSystem>(SystemUpdatePhase.ModificationEnd);
    u.UpdateBefore<ParkingBeforeSave,Game.Serialization.SerializerSystem>(SystemUpdatePhase.Serialize);
@@ -84,11 +85,13 @@ namespace RoadLaneLock
     Need(typeof(Game.Vehicles.CarNavigationLane),"m_Lane","m_CurvePosition","m_Flags");
     Need(typeof(Game.Pathfind.PathOwner),"m_ElementIndex","m_State");
     Need(typeof(Game.Pathfind.PathElement),"m_Target","m_TargetDelta");
-    Need(typeof(Game.Net.CarLane),"m_Flags");
+    Need(typeof(Game.Net.CarLane),"m_Flags","m_LaneCrossCount");
     Need(typeof(Game.Net.ParkingLane),"m_Flags");
     Need(typeof(Game.Net.PedestrianLane),"m_Flags","m_AccessRestriction");
     Need(typeof(Game.Net.EdgeLane),"m_EdgeDelta");
     Need(typeof(Game.Vehicles.Car),"m_Flags");
+    Need(typeof(Game.Vehicles.Taxi),"m_State");
+    Need(typeof(Game.Creatures.Human),"m_Flags");
    }
    catch(Exception e){missing.Add(e.GetType().Name+": "+e.Message);}
    ApiCompatible=missing.Count==0;ApiProblem=string.Join(", ",missing);

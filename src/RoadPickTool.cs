@@ -134,8 +134,21 @@ namespace RoadLaneLock
       em.HasComponent<MasterLane>(lane)||em.HasComponent<Deleted>(lane)||!em.HasComponent<Curve>(lane))return 0;
    var flags=em.GetComponentData<Game.Net.CarLane>(lane).m_Flags;
    if((flags&(CarLaneFlags.SideConnection|CarLaneFlags.Twoway))!=0)return 0;
+   // Bicycle lanes are car lanes too, and may run against a one-way street.
+   if(em.HasComponent<Game.Prefabs.PrefabRef>(lane))
+   {
+    var prefab=em.GetComponentData<Game.Prefabs.PrefabRef>(lane).m_Prefab;
+    if(em.HasComponent<Game.Prefabs.CarLaneData>(prefab)&&(em.GetComponentData<Game.Prefabs.CarLaneData>(prefab).m_RoadTypes&Game.Net.RoadTypes.Car)==0)return 0;
+   }
    var delta=em.GetComponentData<EdgeLane>(lane).m_EdgeDelta;
    return Core.NavigationSafety.Direction(delta.x,delta.y);
+  }
+  // Travel directions (1, 2 or both) that have a lane for motor vehicles.
+  internal static byte MotorDirections(EntityManager em,Entity road)
+  {
+   byte mask=0;
+   if(em.Exists(road)&&em.HasBuffer<Game.Net.SubLane>(road))foreach(var sub in em.GetBuffer<Game.Net.SubLane>(road,true))mask|=LaneDirection(em,sub.m_SubLane);
+   return mask;
   }
   internal static byte DirectionAt(EntityManager em,Entity road,float3 position)
   {

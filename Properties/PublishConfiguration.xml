@@ -33,7 +33,7 @@ Traffic Toolbox adds lane-level traffic rules to Cities: Skylines II. Every rule
 - Rules are saved with the city. Changed lanes are put back before every save, so removing the mod leaves the city's roads as the game made them.
 - If a game update changes something the mod relies on, its rules pause on their own and stay saved. A setting can also pause them after every game update until the mod is updated.
 - If another mod turns off the game's own vehicle navigation, the lane rules cannot attach and say so in the panel.
-- Interface languages: English, Simplified Chinese, Traditional Chinese. Settings can export a template for other languages.
+- Interface in all twelve game languages: English, Simplified and Traditional Chinese, Japanese, Korean, German, French, Spanish, Italian, Brazilian Portuguese, Polish and Russian. Settings can export a template to improve a translation.
 
 ---
 
@@ -45,11 +45,12 @@ Traffic Toolbox adds lane-level traffic rules to Cities: Skylines II. Every rule
 - **交通信息**：实时车型构成、平均流速、原版堵点雷达、6 小时和 24 小时走势、「谁在用这条路」。
 - **路边停车**：禁停规则，带禁停牌。
 - **公共交通**：线路总览、线路命名、线路色板。
+- **界面语言**：跟随游戏语言，支持游戏的全部 12 种语言（简中、繁中、英、日、韩、德、法、西、意、葡（巴西）、波兰、俄）。
 
 规则随城市存档保存；每次存档前会先撤回对车道的改动，卸载模组后道路恢复原样。游戏更新若改动了模组依赖的内容，规则会自动暂停并照常保存。
 	</LongDescription>
 	<Thumbnail Value="Properties/Thumbnail.jpg" />
-	<!--Screenshots from the game, in page order (copied from D:\CS2-TrafficToolbox).-->
+	<!--The author manages screenshots on the Paradox Mods website. Publish.ps1 leaves these out of NewVersion and Update, so the page keeps its own; pass -WithScreenshots only to replace them with these. The thumbnail is always uploaded (the publisher requires one).-->
 	<Screenshot Value="Properties/Screenshot02.jpg" />
 	<Screenshot Value="Properties/Screenshot08.jpg" />
 	<Screenshot Value="Properties/Screenshot06.jpg" />
@@ -62,11 +63,13 @@ Traffic Toolbox adds lane-level traffic rules to Cities: Skylines II. Every rule
 	<Screenshot Value="Properties/Screenshot10.jpg" />
 	<Tag Value="Code Mod" />
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/traffic-toolbox-feedback-bug-reports.1952927/" />
-	<ModVersion Value="0.3.22" />
+	<ModVersion Value="0.3.27" />
 	<GameVersion Value="1.7.*" />
 	<ChangeLog>
-- Fixed: with the Vanilla theme, the lane change buttons on the road stayed white and their icon was hard to see. They now use the theme colours.
-- 修复：原版风格配色下，路面上的变道按钮仍是白底、图标看不清，现在跟随配色。
+- Congestion relief: people now run to a taxi that has stopped for them on a monitored road.
+- Bicycle lanes no longer count as a travel direction, so a one-way street shows only the direction cars drive in.
+- 拥堵疏导：出租车停在监测路段上接客时，乘客会跑着上车。
+- 自行车道不再算作行驶方向，单行道只显示机动车的方向。
 	</ChangeLog>
 	<ExternalLink Type="github" Url="https://github.com/ddh109383-web/CS2-TrafficToolbox" />
 </Publish>

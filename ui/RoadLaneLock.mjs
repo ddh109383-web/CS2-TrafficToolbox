@@ -192,7 +192,7 @@ const panelStyles=`
 .rll-cands{display:flex;flex-wrap:wrap;margin:6rem -3rem 0}.rll-cand{margin:3rem;padding:3rem 10rem;border:1rem solid #e3dcf5;border-radius:999rem;background:transparent;font-size:12rem;color:#2e2550!important}
 .rll-cand:hover{border-color:#d2c7f0}.rll-cand[data-on="1"]{border-color:#7a5fd6;background:#ece5fc;color:#7a5fd6!important}
 .rll-note{display:block;margin-top:6rem;font-size:11rem;color:#6c6290}
-.rll-monpin{position:absolute;display:flex;align-items:center;transform:translate(-50%,-50%);padding:4px 10px 4px 7px;border:2px solid #c9bdf0;border-radius:999px;background:rgba(253,252,255,.97);color:#4b4170;font-family:var(--fontFamily);font-size:13px;pointer-events:auto;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.rll-monpin{display:flex;align-items:center;justify-content:center;flex-shrink:0;white-space:nowrap;min-width:84px;box-sizing:border-box;padding:4px 10px 4px 7px;border:2px solid #c9bdf0;border-radius:999px;background:rgba(253,252,255,.97);color:#4b4170;font-family:var(--fontFamily);font-size:13px;pointer-events:auto;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.6)}
 .rll-tabcount{margin-left:5rem;font-size:11rem;opacity:.75}.rll-bigaction{display:flex;align-items:center;justify-content:center;gap:8rem;width:100%;margin:10rem 0 4rem;padding:9rem 0;border:none;border-radius:10rem;background:#7a5fd6;color:#ffffff;font-size:14rem;font-weight:600;cursor:pointer}.rll-bigaction:hover{background:#9a7fe6}.rll-pickhint{margin:8rem 0;padding:9rem 12rem;border:1rem dashed #d6cdf2;border-radius:10rem;color:#6c6290;font-size:13rem;line-height:1.5}.rll-rulefold{margin-top:6rem}
 .rll-ruletabs{background:transparent!important;padding:0!important;gap:6rem}
 .rll-ruletabs button{border:2rem solid transparent!important;font-weight:600}
@@ -221,8 +221,7 @@ const panelStyles=`
 .rll-rulepin,.rll-monpin,.rll-kindbtn,.rll-badge2{box-shadow:0 2rem 8rem rgba(30,20,60,.55)}
 .rll-rulepin{border-color:#9a86d6!important;background:#fdfcff!important;color:#2e2550!important}
 .rll-rulepin[data-on="1"]{border-color:#7a5fd6!important;background:#ece5fc!important;color:#4b33b0!important}
-.rll-rulepin:active{transform:translate(-50%,-50%) scale(.97)}
-.rll-monpin:active{transform:translate(-50%,-50%) scale(.97)}.rll-monpin span{margin-left:4px}.rll-monpin[data-on="1"]{border-color:#7a5fd6;background:rgba(236,229,252,.97);color:#7a5fd6}
+.rll-mapspot>button,.rll-mapspot>button:active{transform:none;transition:background-color 140ms,border-color 140ms}.rll-monpin span{margin-left:4px}.rll-monpin[data-on="1"]{border-color:#7a5fd6;background:rgba(236,229,252,.97);color:#7a5fd6}
 .rll-dircaps{display:flex;margin:8rem -4rem 0}
 .rll-dircap{flex:1;min-width:0;display:flex;align-items:center;margin:0 4rem;padding:6rem 10rem 6rem 6rem;box-sizing:border-box;border:1rem solid #ddd5f3;border-radius:999rem;background:#f6f2fd;text-align:left;cursor:pointer;transition:background-color 250ms,border-color 250ms,transform 120ms}
 .rll-dircap:hover{border-color:#c9bdf0}.rll-dircap:active{transform:scale(.97)}
@@ -247,7 +246,7 @@ const panelStyles=`
 .rll-badges{position:fixed;display:flex;transform:translate(-50%,-100%);pointer-events:auto}
 .rll-badge2{display:flex;align-items:center;justify-content:center;width:28rem;height:28rem;margin:0 3rem;padding:0;border:2rem solid #c9bdf0;border-radius:50%;background:#ffffff;font-size:11rem;font-weight:700;color:#2e2550!important;cursor:pointer}
 .rll-badge2[data-kind=speed]{border-color:#e5534b;background:#f4f4f0;color:#ffffff!important}
-.rll-rulepin{position:fixed;display:flex;align-items:center;padding:5rem 10rem 5rem 5rem;transform:translate(-50%,-50%);border:2rem solid #ddd5f3;border-radius:999rem;background:#ffffff;pointer-events:auto;font-size:12rem}
+.rll-rulepin{display:flex;align-items:center;flex-shrink:0;white-space:nowrap;padding:5rem 10rem 5rem 5rem;border:2rem solid #ddd5f3;border-radius:999rem;background:#ffffff;pointer-events:auto;font-size:12rem}
 .rll-rulecard[data-go="1"]{cursor:pointer}.rll-rulecard[data-go="1"]:hover{border-color:#6b4fd0;background:#efe8fb}
 .rll-rulepin[data-on="1"]{border-color:#7a5fd6;background:#ece5fc}.rll-rulepin>span{margin-left:6rem}
 .rll-kindrow{position:fixed;display:flex;transform:translate(-50%,-50%);padding:2rem;border-radius:999rem;background:rgba(46,37,80,.55);pointer-events:auto}
@@ -279,38 +278,38 @@ const panelStyles=`
 @media(prefers-reduced-motion:reduce){.rll-shell *,.rll-shell *:before,.rll-direction{transition:none!important;animation:none!important}}
 `;
 const pinSize=48;
-// G51: a map button under the mouse stays put. Its screen spot is held from the moment the pointer
-// enters until it leaves, unless the camera moves it more than 40 px (then it follows).
-const pinHold={};
-function heldAt(key,x,y){const f=pinHold[key];if(!f)return {x,y};if(Math.hypot(f.x-x,f.y-y)<40)return f;pinHold[key]={x,y};return {x,y};}
-const holdRoad=id=>{if(pinHold.__road!==id){for(const k of Object.keys(pinHold))delete pinHold[k];pinHold.__road=id;}};
-const holdPin=(key,x,y)=>{pinHold[key]={x,y};},releasePin=key=>{delete pinHold[key];};
+// Map buttons are drawn exactly on their road point; that point is fixed per road (RuleUISystem).
 const pinSpacing=pinSize+4;
+// A map button sits in the middle of a fixed box around its road point. No transform moves it there:
+// pressing or re-rendering a button that was centred by a transform made it jump.
+function mapSpot(x,y,button,key){
+ if(onToolbar(y))return null;
+ return h('div',{key,className:'rll-mapspot',style:{position:'fixed',left:(x-200)+'px',top:(y-50)+'px',width:'400px',height:'100px',display:'flex',alignItems:'center',justifyContent:'center',pointerEvents:'none'}},button);
+}
+// The game's bottom toolbar: no map buttons over it.
+const onToolbar=y=>y>window.innerHeight*.89;
 // 拥堵疏导 map pins beside each travel direction of the selected road: 监测中 (mint) / 未监测 (grey).
 function MonitorPins({s,toggle,preview}){
  const pose=JSON.parse(useValue(pose$)||'{}');
  if(pose.Session!==s.Session||pose.Index!==s.Index||pose.Version!==s.Version)return null;
- holdRoad(s.Index+'.'+s.Version);
  const pins=(s.Controls||[]).filter(Boolean).map(c=>({c,p:c.Direction===1?pose.First:pose.Second})).filter(x=>x.p);
  return h('div',{'aria-label':'监测方向标记',style:{position:'absolute',left:0,top:0,width:'100vw',height:'100vh',pointerEvents:'none'}},
   ...pins.map(({c,p})=>{
-   const on=!!(s.MonitorMask&c.Direction),key='mon'+c.Direction,at=heldAt(key,p.X*window.innerWidth,p.Y*window.innerHeight);
-   return h('button',{key:c.Direction,type:'button',className:'rll-direction rll-monpin','data-on':on?'1':'0',role:'switch','aria-checked':on,'aria-label':'路面监测 '+c.Direction,title:on?'监测中，点击关闭':'未监测，点击开启',
-    onMouseDown:e=>e.stopPropagation(),onClick:e=>{e?.stopPropagation();toggle(c);},onMouseEnter:()=>{holdPin(key,at.x,at.y);preview(c.Direction);},onMouseLeave:()=>{releasePin(key);preview(0);},
-    style:{left:at.x+'px',top:at.y+'px'}},
+   const on=!!(s.MonitorMask&c.Direction),x=p.X*window.innerWidth,y=p.Y*window.innerHeight;
+   return mapSpot(x,y,h('button',{type:'button',className:'rll-direction rll-monpin','data-on':on?'1':'0',role:'switch','aria-checked':on,'aria-label':'路面监测 '+c.Direction,title:on?'监测中，点击关闭':'未监测，点击开启',
+    onMouseDown:e=>e.stopPropagation(),onClick:e=>{e?.stopPropagation();toggle(c);},onMouseEnter:()=>preview(c.Direction),onMouseLeave:()=>preview(0)},
     roadIcon('jam',on,p.Angle||0,22,'currentColor'),
-    h('span',null,on?'监测中':'未监测'));
+    h('span',null,on?'监测中':'未监测')),c.Direction);
   }));
 }
 const trashIcon=h('svg',{'aria-hidden':true,width:15,height:15,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d:'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'}));
 function RoadPins({state,controls,selected,toggle,hover}){
  const pose=JSON.parse(useValue(pose$)||'{}');
  if(pose.Session!==state.Session||pose.Index!==state.Index||pose.Version!==state.Version)return null;
- holdRoad(state.Index+'.'+state.Version);
  const pins=[];
  for(const c of controls){
   const point=c.Direction===1?pose.First:pose.Second;
-  if(point){const at=heldAt('lane'+c.Direction,point.X*window.innerWidth,point.Y*window.innerHeight);pins.push({c,x:at.x,y:at.y,angle:point.Angle});}
+  if(point)pins.push({c,x:point.X*window.innerWidth,y:point.Y*window.innerHeight,angle:point.Angle});
  }
  if(pins.length===2){
   const [a,b]=pins,dx=b.x-a.x,dy=b.y-a.y;
@@ -322,7 +321,7 @@ function RoadPins({state,controls,selected,toggle,hover}){
   }
  }
  return h('div',{'aria-label':'路面方向开关',style:{position:'absolute',left:0,top:0,width:'100vw',height:'100vh',pointerEvents:'none'}},
-  ...pins.map(({c,x,y,angle})=>directionButton(c,selected,toggle,{x,y,angle},null,hover)));
+  ...pins.filter(p=>!onToolbar(p.y)).map(({c,x,y,angle})=>directionButton(c,selected,toggle,{x,y,angle},null,hover)));
 }
 function directionButton(c,selected,toggle,pin,angle,hover){
  const active=selected===c.Direction;
@@ -330,7 +329,7 @@ function directionButton(c,selected,toggle,pin,angle,hover){
  if(pin)Object.assign(style,{position:'absolute',left:(pin.x-pinSize/2)+'px',top:(pin.y-pinSize/2)+'px',width:pinSize+'px',height:pinSize+'px',padding:0,borderRadius:'13px',background:uiTheme==='vanilla'?vanillaValue('rgba(253,252,255,.97)','background'):'rgba(253,252,255,0.98)',border:'2px solid '+(active?palette.selected:C('#c9bdf0','selected')),boxShadow:'0 2px 6px rgba(0,0,0,0.72)'});
  else Object.assign(style,{flex:1,minWidth:0,flexDirection:'column',padding:'9rem',margin:'2rem'});
  const symbol=roadIcon('lane',c.On,pin?.angle??angle??0,pin?34:34,active?palette.selected:palette.ink);
- return h('button',{key:c.Direction,type:'button',className:'rll-direction',title:c.On?'禁止变道':'可变道',onMouseEnter:()=>{if(pin)holdPin('lane'+c.Direction,pin.x,pin.y);hover?.(c.Direction);},onMouseLeave:()=>{if(pin)releasePin('lane'+c.Direction);hover?.(0);},onFocus:()=>hover?.(c.Direction),onBlur:()=>hover?.(0),role:'switch','aria-checked':c.On,'aria-label':(pin?'路面方向 ':'切换方向 ')+c.Direction,onMouseDown:e=>e.stopPropagation(),onClick:e=>{e?.stopPropagation();toggle(c);},style},
+ return h('button',{key:c.Direction,type:'button',className:'rll-direction',title:c.On?'禁止变道':'可变道',onMouseEnter:()=>hover?.(c.Direction),onMouseLeave:()=>hover?.(0),onFocus:()=>hover?.(c.Direction),onBlur:()=>hover?.(0),role:'switch','aria-checked':c.On,'aria-label':(pin?'路面方向 ':'切换方向 ')+c.Direction,onMouseDown:e=>e.stopPropagation(),onClick:e=>{e?.stopPropagation();toggle(c);},style},
   symbol,!pin&&h('span',null,c.On?'禁止变道':'可变道'));
 }
 // Road operation icons, drawn pointing right and rotated to the travel direction on screen.
@@ -645,7 +644,8 @@ function RouteDiagram({line,stations,generic,issues,focus:marked}){
   const colors=ordered.length?ordered.map(([,t])=>t.Color):[line.Color];
   const arcs=ringArcs(colors.length);
   const w=stop.Waiting,full=label(stop,i);
-  const passing='经过：'+(ordered.map(([,t])=>t.Name).join('、')||line.Name)+(generic(stop.Name)&&stop.Name?'\n站台：'+stop.Name:'');
+  // Translated in two parts: a template does not reach across the line break.
+  const passing=tx('经过：'+(ordered.map(([,t])=>t.Name).join('、')||line.Name))+(generic(stop.Name)&&stop.Name?'\n'+tx('站台：'+stop.Name):'');
   const barH=w>0?Math.max(3,Math.round(w*26/max)):0;
   return [
    i===topIndex&&h('span',{key:'c'+i,className:'rll-loop-crowd','aria-hidden':true,style:{left:pt.x+'px',top:pt.y+'px'}}),
@@ -1272,9 +1272,7 @@ function RulePins({s}){
  const lr=s.LaneRules;
  if(!valid||!lr||!s.Valid||s.Picking)return null;
  const tab=s.LaneTab||'lane',act=lr.Active||{};
- holdRoad(s.Index+'.'+s.Version);
- const mid=heldAt('rule',pose.Mid.X*window.innerWidth,pose.Mid.Y*window.innerHeight),x=mid.x,y=mid.y;
- const hold={onMouseEnter:()=>holdPin('rule',x,y),onMouseLeave:()=>releasePin('rule')};
+ const x=pose.Mid.X*window.innerWidth,y=pose.Mid.Y*window.innerHeight;
  const send=(name,extra)=>trigger('RoadLaneLock',name,JSON.stringify({Session:s.Session,Index:s.Index,Version:s.Version,...extra}));
  const stop=e=>e.stopPropagation();
  const badgeOf={lane:()=>roadIcon('lane',true,0,18,C('#2e2550')),speed:()=>lr.Speed,yellow:()=>ruleSign('yellow',20),truck:()=>kindIcon(8,20,true)};
@@ -1290,11 +1288,11 @@ function RulePins({s}){
   for(const p of lanes)(p.K||[]).forEach((q,k)=>{if(q&&laneKinds[k])spots.push({p,q,k:laneKinds[k][0],n:laneKinds[k][1],x:q.X*W,y:q.Y*H});});
   let gap=Infinity;
   for(let i=0;i<spots.length;i++)for(let j=i+1;j<spots.length;j++)gap=Math.min(gap,Math.hypot(spots[i].x-spots[j].x,spots[i].y-spots[j].y));
-  if(spots.length>1&&gap<28)return h(React.Fragment,null,h('button',{type:'button',className:'rll-rulepin','data-on':act.Truck?'1':'0','aria-label':t('拉近设置限行 ›'),...hold,style:{left:x+'px',top:y+'px'},onMouseDown:stop,
-   onClick:e=>{stop(e);trigger('RoadLaneLock','zoomSelectedRoad',JSON.stringify({Session:s.Session,Index:s.Index,Version:s.Version}));}},kindIcon(1,20,false),h('span',null,t('拉近设置限行 ›'))));
+  if(spots.length>1&&gap<28)return h(React.Fragment,null,mapSpot(x,y,h('button',{type:'button',className:'rll-rulepin','data-on':act.Truck?'1':'0','aria-label':t('拉近设置限行 ›'),onMouseDown:stop,
+   onClick:e=>{stop(e);trigger('RoadLaneLock','zoomSelectedRoad',JSON.stringify({Session:s.Session,Index:s.Index,Version:s.Version}));}},kindIcon(1,20,false),h('span',null,t('拉近设置限行 ›')))));
   const tip=RulePins.tip;
   const size=Math.max(22,Math.min(32,gap-4));
-  return h(React.Fragment,null,...spots.map(({p,k,n,x:sx,y:sy})=>{
+  return h(React.Fragment,null,...spots.filter(q=>!onToolbar(q.y)).map(({p,k,n,x:sx,y:sy})=>{
    const off=(((masks[p.D]||[])[p.I]||0)&k)!==0,label=t(n)+' · '+(off?t('已禁止 · 点击恢复'):t('可通行 · 点击禁止'));
    return h('button',{key:p.D+'-'+p.I+'-'+k,type:'button',className:'rll-kindbtn rll-kindspot','data-banned':off?'1':'0','aria-pressed':off,'aria-label':t(n)+' · '+(off?t('已禁止'):t('可通行')),
     style:{left:sx+'px',top:sy+'px',width:size+'px',height:size+'px',marginLeft:(-size/2)+'px',marginTop:(-size/2)+'px'},onMouseDown:stop,
@@ -1307,8 +1305,8 @@ function RulePins({s}){
  let pin=null;
  if(tab==='yellow'&&lr.TwoWay)pin={on:!!lr.DoubleYellow,sign:ruleSign('yellow',22),text:lr.DoubleYellow?t('双黄线'):t('未设双黄线'),go:()=>send('setDoubleYellow',{Enable:!lr.DoubleYellow})};
  if(tab==='speed')pin={on:lr.Speed>0,sign:ruleSign('speed',24,lr.Speed||lr.DefaultSpeed),text:lr.Speed?t('限速 {0}',lr.Speed):t('原版限速'),go:null};
- return h(React.Fragment,null,badges,pin&&h('button',{type:'button',className:'rll-rulepin','data-on':pin.on?'1':'0',role:pin.go?'switch':undefined,'aria-checked':pin.go?pin.on:undefined,'aria-label':pin.text,...hold,
-  style:{left:x+'px',top:y+'px',cursor:pin.go?'pointer':'default'},onMouseDown:stop,onClick:e=>{stop(e);pin.go?.();}},pin.sign,h('span',null,pin.text)));
+ return h(React.Fragment,null,badges,pin&&mapSpot(x,y,h('button',{type:'button',className:'rll-rulepin','data-on':pin.on?'1':'0',role:pin.go?'switch':undefined,'aria-checked':pin.go?pin.on:undefined,'aria-label':pin.text,
+  style:{cursor:pin.go?'pointer':'default'},onMouseDown:stop,onClick:e=>{stop(e);pin.go?.();}},pin.sign,h('span',null,pin.text))));
 }
 // Card picture of each rule: the same road as the lane-change card, showing that rule's paint.
 // Draws with another kind-icon ink for a moment (pictures on the dark road).
@@ -1478,7 +1476,7 @@ function Panel(){
    on&&h('circle',{cx:32,cy:32,r:27,fill:'none',stroke:'#ed393c',strokeWidth:6}),on&&h('path',{d:'M12 12L52 52',stroke:'#ed393c',strokeWidth:6}));
   const matches=projected.Session===s.Session&&projected.Index===s.Index&&projected.Version===s.Version;
   const point=matches?projected.Parking:null;
-  const pin=s.Valid&&!s.Picking&&point&&h('button',{'aria-label':'路面停车开关',title:label,role:'switch','aria-checked':on,disabled:!s.ParkingReady,onClick:e=>{stop(e);toggle();},onMouseDown:stop,onMouseUp:stop,className:'rll-direction',style:{position:'fixed',left:point.X*window.innerWidth+'px',top:point.Y*window.innerHeight+'px',transform:'translate(-50%,-50%)',pointerEvents:'auto',padding:'5px',border:'2px solid #7a5fd6',borderRadius:'10px',background:C('#e6e1f7','background')}},symbol);
+  const pin=s.Valid&&!s.Picking&&point&&mapSpot(point.X*window.innerWidth,point.Y*window.innerHeight,h('button',{'aria-label':'路面停车开关',title:label,role:'switch','aria-checked':on,disabled:!s.ParkingReady,onClick:e=>{stop(e);toggle();},onMouseDown:stop,onMouseUp:stop,className:'rll-direction',style:{flexShrink:0,pointerEvents:'auto',padding:'5px',border:'2px solid #7a5fd6',borderRadius:'10px',background:C('#e6e1f7','background')}},symbol));
   const ps=s.ParkStats||{};
   return h(React.Fragment,null,pin,shellView('禁止停车',heading('禁止停车',h('div',{className:'rll-pills'},ps.Total>0&&statPill('已清走 '+fmt(ps.Total)+' 辆'),h('small',{className:'rll-count'},'已设 '+(s.ParkingCount||0)+' 段'))),
    h(ModuleHero,{s,art:parkingArt,picking:s.Picking,pickTitle:'选择路段',desc:parkDesc(ps.Auto!==false),
@@ -1525,6 +1523,7 @@ function Panel(){
    fold('图例与说明',
     h('p',null,'头车停满 4 秒（在路口等红灯的时间不算，绿灯后才开始计）、本车道前方空着，并且身后倒灌到上一个路口、排队超过车道容量六成或停满 15 秒，就放弃转弯直行驶出，到下一条路再重新寻路。'),
     h('p',null,'排在它身后的车解除车道锁定，按原版方式变道绕开。'),
+    h('p',null,'出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。'),
     h('p',null,'地图：淡绿箭头为监测路段（变红＝头车卡住还没走，亮绿＝刚放行），薄荷圈为被疏导的头车，红叉为放弃的转弯，薄荷虚线为直行驶出路线。'),
     h('p',null,'统计从本次进游戏算起，打开本页时刷新。'),
     h('p',null,'车辆交还原版后，若新路线在路段中间违规掉头，会先直行过下个路口再寻路，最多 3 次。'),

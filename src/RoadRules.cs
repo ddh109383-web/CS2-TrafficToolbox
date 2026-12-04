@@ -148,12 +148,7 @@ namespace RoadLaneLock
    {
     var lane=sub.m_SubLane;
     if(RoadPickTool.LaneDirection(em,lane)!=direction)continue;
-    // The game's own dedicated lanes are not ours to split: bicycle lanes and bus lanes.
-    if(em.HasComponent<Game.Prefabs.PrefabRef>(lane))
-    {
-     var prefab=em.GetComponentData<Game.Prefabs.PrefabRef>(lane).m_Prefab;
-     if(em.HasComponent<Game.Prefabs.CarLaneData>(prefab)&&(em.GetComponentData<Game.Prefabs.CarLaneData>(prefab).m_RoadTypes&Game.Net.RoadTypes.Car)==0)continue;
-    }
+    // The game's own dedicated lanes are not ours to split: bus lanes (LaneDirection skips bicycle lanes).
     if((em.GetComponentData<CarLane>(lane).m_Flags&NetFlags.PublicOnly)!=0&&(ours==null||!ours.Contains(lane)))continue;
     var curve=em.GetComponentData<Curve>(lane).m_Bezier;
     var mid=MathUtils.Position(curve,.5f);
@@ -543,10 +538,42 @@ namespace RoadLaneLock
    if(!Mod.RulesAllowed){if(!paused){paused=true;Withdraw();}return;}
    if(paused){paused=false;applied=-1;}
    bool empty=Speed.Count==0&&NoBikes.Count==0&&LaneBans.Count==0&&DoubleYellow.Count==0&&NoCrossing.Count==0;
-   if(empty&&speedOwned.Count==0&&bikeOwned.Count==0&&forbidOwned.Count==0&&publicOwned.Count==0&&crossingOwned.Count==0&&marksRoads.Count==0)return;
+   if(empty&&speedOwned.Count==0&&bikeOwned.Count==0&&forbidOwned.Count==0&&heavyOwned.Count==0&&publicOwned.Count==0&&crossingOwned.Count==0&&marksRoads.Count==0)return;
    if(applied==Revision&&UnityEngine.Time.unscaledTime<nextApply)return;
    applied=Revision;nextApply=UnityEngine.Time.unscaledTime+1f;
    Apply();
+  }
+
+  // Double yellow: "Forbidden" alone is only a small surcharge, so ordinary cars still crossed the line. The
+  // closed driveway lanes also get the highest lane-cross count, a comfort cost; emergency vehicles on duty
+  // plan by time alone and are not affected. Original counts are kept to give back.
+  const byte HeavyCross=255;
+  readonly Dictionary<Entity,byte> heavyOwned=new Dictionary<Entity,byte>();
+  readonly HashSet<Entity> wantHeavy=new HashSet<Entity>();
+  readonly List<string> heavyReport=new List<string>();string lastHeavyReport="";
+  void SyncHeavy()
+  {
+   stale.Clear();foreach(var lane in heavyOwned.Keys)if(!wantHeavy.Contains(lane))stale.Add(lane);
+   foreach(var lane in stale){RestoreHeavy(lane,true);heavyOwned.Remove(lane);}
+   foreach(var lane in wantHeavy)
+   {
+    var data=EntityManager.GetComponentData<CarLane>(lane);
+    if(data.m_LaneCrossCount==HeavyCross)continue;
+    heavyOwned[lane]=data.m_LaneCrossCount; // the game's own value, also after it recalculated the lane
+    data.m_LaneCrossCount=HeavyCross;EntityManager.SetComponentData(lane,data);Dirty(lane);
+   }
+   var report=string.Join("；",heavyReport);
+   if(report==lastHeavyReport)return;
+   lastHeavyReport=report;
+   Diagnostics.Event("doubleYellowAccess",new{Roads=heavyReport.ToArray()});
+   Mod.Log.Info("双黄线封闭的跨线出入口："+(report==""?"无":report));
+  }
+  void RestoreHeavy(Entity lane,bool notify)
+  {
+   if(!Usable(lane)||!EntityManager.HasComponent<CarLane>(lane)||!heavyOwned.TryGetValue(lane,out var original))return;
+   var data=EntityManager.GetComponentData<CarLane>(lane);
+   if(data.m_LaneCrossCount!=HeavyCross)return; // the game already recalculated it
+   data.m_LaneCrossCount=original;EntityManager.SetComponentData(lane,data);if(notify)Dirty(lane);
   }
 
   readonly HashSet<Entity> wantBike=new HashSet<Entity>(),wantForbid=new HashSet<Entity>(),wantPublic=new HashSet<Entity>(),nodes=new HashSet<Entity>();
@@ -557,7 +584,7 @@ namespace RoadLaneLock
   void Apply()
   {
    // What each lane should be now.
-   wantSpeed.Clear();wantBike.Clear();wantForbid.Clear();wantPublic.Clear();wantCrossing.Clear();
+   wantSpeed.Clear();wantBike.Clear();wantForbid.Clear();wantPublic.Clear();wantCrossing.Clear();wantHeavy.Clear();heavyReport.Clear();
    stale.Clear();
    foreach(var road in Speed.Keys)if(!RoadInspector.IsRoad(EntityManager,road))stale.Add(road);
    foreach(var road in stale){Speed.Remove(road);Revision++;}
@@ -595,7 +622,8 @@ namespace RoadLaneLock
    foreach(var road in DoubleYellow)
     if(RoadInspector.IsRoad(EntityManager,road))
     {
-     CrossingAccessLanes(road,scratch);foreach(var l in scratch)if(Usable(l))wantForbid.Add(l);
+     CrossingAccessLanes(road,scratch);foreach(var l in scratch)if(Usable(l)){wantForbid.Add(l);wantHeavy.Add(l);}
+     if(scratch.Count>0)heavyReport.Add("路段 "+road.Index+" 车道 "+string.Join("/",System.Linq.Enumerable.Select(scratch,l=>l.Index)));
      DrivewayCrossingLanes(road,scratch);foreach(var l in scratch)if(Usable(l))wantForbid.Add(l);
     }
    CrossingNodes(nodes);keptWalkways.Clear();
@@ -631,6 +659,7 @@ namespace RoadLaneLock
    SyncFlag(bikeOwned,wantBike,NetFlags.ForbidBicycles);
    newlyForbidden.Clear();
    forbidRebuilt+=SyncFlag(forbidOwned,wantForbid,NetFlags.Forbidden,newlyForbidden);
+   SyncHeavy();
    if(newlyForbidden.Count>0&&(Mod.Settings==null||Mod.Settings.DoubleYellowReroute))
    {
     int moved=RerouteThrough(newlyForbidden);
@@ -729,12 +758,13 @@ namespace RoadLaneLock
    foreach(var lane in speedOwned.Keys)RestoreSpeed(lane,false);
    foreach(var lane in bikeOwned)ClearFlag(lane,NetFlags.ForbidBicycles,false);
    foreach(var lane in forbidOwned)ClearFlag(lane,NetFlags.Forbidden,false);
+   foreach(var lane in heavyOwned.Keys)RestoreHeavy(lane,false);
    foreach(var lane in publicOwned)ClearFlag(lane,NetFlags.PublicOnly,false);
    foreach(var lane in crossingOwned.Keys)RestoreCrossing(lane,false);
   }
   internal void AfterSave()
   {
-   speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();publicOwned.Clear();crossingOwned.Clear();
+   speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();heavyOwned.Clear();publicOwned.Clear();crossingOwned.Clear();
    Suspended=false;applied=-1;if(Mod.RulesAllowed&&!paused)Apply();
   }
   bool paused;
@@ -744,9 +774,10 @@ namespace RoadLaneLock
    foreach(var lane in speedOwned.Keys)RestoreSpeed(lane,true);
    foreach(var lane in bikeOwned)ClearFlag(lane,NetFlags.ForbidBicycles,true);
    foreach(var lane in forbidOwned)ClearFlag(lane,NetFlags.Forbidden,true);
+   foreach(var lane in heavyOwned.Keys)RestoreHeavy(lane,true);
    foreach(var lane in publicOwned)ClearFlag(lane,NetFlags.PublicOnly,true);
    foreach(var lane in crossingOwned.Keys)RestoreCrossing(lane,true);
-   speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();publicOwned.Clear();crossingOwned.Clear();
+   speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();heavyOwned.Clear();publicOwned.Clear();crossingOwned.Clear();
    Diagnostics.Event("roadRulesPaused");
   }
   internal void Shutdown()
@@ -755,10 +786,11 @@ namespace RoadLaneLock
    foreach(var lane in speedOwned.Keys)if(Usable(lane))Dirty(lane);
    foreach(var lane in bikeOwned)if(Usable(lane))Dirty(lane);
    foreach(var lane in forbidOwned)if(Usable(lane))Dirty(lane);
+   foreach(var lane in heavyOwned.Keys)if(Usable(lane))Dirty(lane);
    foreach(var lane in publicOwned)if(Usable(lane))Dirty(lane);
    foreach(var lane in crossingOwned.Keys)if(Usable(lane))Dirty(lane);
    foreach(var road in marksRoads)Regrow(road);marksRoads.Clear();
-   speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();publicOwned.Clear();crossingOwned.Clear();Enabled=false;
+   speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();heavyOwned.Clear();publicOwned.Clear();crossingOwned.Clear();Enabled=false;
   }
 
   // Saves touched by 0.3.6-0.3.8 can hold road sub-object lists pointing at entities that are gone
@@ -791,7 +823,7 @@ namespace RoadLaneLock
   protected override void OnGameLoadingComplete(Purpose purpose,GameMode mode)
   {
    base.OnGameLoadingComplete(purpose,mode);
-   speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();publicOwned.Clear();crossingOwned.Clear();marksRoads.Clear();Suspended=false;paused=false;applied=-1;Revision++;
+   speedOwned.Clear();bikeOwned.Clear();forbidOwned.Clear();heavyOwned.Clear();publicOwned.Clear();crossingOwned.Clear();marksRoads.Clear();Suspended=false;paused=false;applied=-1;Revision++;
    Diagnostics.Event("roadRulesLoaded",new{Speed=Speed.Count,NoBikes=NoBikes.Count,LaneBanRoads=LaneBans.Count,DoubleYellow=DoubleYellow.Count,NoCrossing=NoCrossing.Count});
   }
 

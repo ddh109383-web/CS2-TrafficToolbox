@@ -1,7 +1,10 @@
 param(
  # Publish: first upload (ModId empty). NewVersion: upload a new version of the published mod.
  # Update: change only the page (description, pictures, links), no new files.
- [Parameter(Mandatory=$true)][ValidateSet('Publish','NewVersion','Update')][string]$Command
+ [Parameter(Mandatory=$true)][ValidateSet('Publish','NewVersion','Update')][string]$Command,
+ # Screenshots are managed on the Paradox Mods website: they are left out of every upload
+ # (the publisher then keeps the ones on the page) unless this switch is given.
+ [switch]$WithScreenshots
 )
 $ErrorActionPreference='Stop'
 $config=Join-Path $PSScriptRoot 'Properties/PublishConfiguration.xml'
@@ -27,7 +30,15 @@ if($Command -ne 'Update'){
   Copy-Item -LiteralPath $file -Destination $stage
  }
 }else{New-Item -ItemType Directory -Force $stage | Out-Null}
+$upload=$config
+if(!$WithScreenshots -and $Command -ne 'Publish'){
+ # An empty screenshot list makes the publisher keep the page's screenshots as they are.
+ foreach($s in @($xml.Publish.SelectNodes('Screenshot'))){[void]$xml.Publish.RemoveChild($s)}
+ $upload=Join-Path $PSScriptRoot 'bin/PublishConfiguration.upload.xml'
+ $xml.Save($upload)
+ Write-Host 'Screenshots left out: the ones on the Paradox Mods page stay.'
+}
 # The config's thumbnail and screenshot paths are relative to the project folder.
 Push-Location $PSScriptRoot
-try{& $publisher $Command $config -c $stage -v}finally{Pop-Location}
+try{& $publisher $Command $upload -c $stage -v}finally{Pop-Location}
 if($LASTEXITCODE -ne 0){throw 'Mod publisher failed.'}

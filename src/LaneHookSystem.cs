@@ -31,11 +31,19 @@ namespace RoadLaneLock
  // 1 stopping / working, 2 no blocker, 3 red light (no longer logged: red time resets the timer), 4 not turning,
  // 5 a vehicle ahead in the junction lane, 6 queue behind not long enough yet, 7 waiting for a new route,
  // 8 qualifies but no straight way out (map shows it red).
+ // 10 taxi stuck on the last step of its route: stopped where it is (see ArriveHere).
  // "No blocker" (2) excludes left turns / U-turns waiting at a Yield or Stop junction lane: those are gap waits.
  // Detail: route state, game flags, signals on its lane and the next junction lane, the next move
  // (0 none in view, 1 straight, 2 left, 3 right, 4 U-turn), blocker type and the next lane.
  public struct JamMiss{public Entity Vehicle,Lane,Next;public byte Reason;public int Queue;public uint Standing;
-  public PathFlags Path;public CarFlags Car;public Game.Vehicles.CarLaneFlags LaneFlags,NextFlags;public sbyte Signal,NextSignal;public byte Move,Blocker,Nav;}
+  public PathFlags Path;public CarFlags Car;public Game.Vehicles.CarLaneFlags LaneFlags,NextFlags;public sbyte Signal,NextSignal;public byte Move,Blocker,Nav;
+  public Entity BlockedBy,End;public Game.Vehicles.CarLaneFlags EndFlags;} // who it waits for, and the route's next step
+ // Vehicles at a building driveway of a monitored road. Kind: 0 moving, 1 standing for people or bicycles,
+ // 2 standing for anything else, 3 a vehicle on the road waits behind it, 4 give up crossing the road,
+ // 5 told to push through, 6 told to ignore who it waits for.
+ public struct SideSample{public Entity Vehicle,Lane,For;public byte Kind;}
+ // Frames it stood for people / at all, last frame seen there, last frame the road waited behind it.
+ public struct SideWait{public int Walk,Stand;public uint Seen,Blocks;}
  public enum HookReason:byte{None,Emergency,PathState,CurrentSpecial,NoEntry,EmptyLayer,Unsolvable}
  public struct HookTrace
  {
@@ -117,6 +125,10 @@ namespace RoadLaneLock
    [ReadOnly] public NativeParallelHashMap<Entity,int2> Watch;     // handed-off vehicles: x reroutes so far, y frame
    public NativeQueue<WatchEvent>.ParallelWriter WatchEvents;
    public NativeQueue<JamMiss>.ParallelWriter JamMisses;
+   [ReadOnly] public NativeParallelHashMap<Entity,SideWait> SideWaits;
+   public NativeQueue<SideSample>.ParallelWriter SideSamples;
+   [ReadOnly] public ComponentLookup<Game.Creatures.Creature> Creatures;
+   [ReadOnly] public ComponentLookup<Game.Vehicles.Bicycle> Bicycles;
    [ReadOnly] public ComponentLookup<LaneSignal> Signals;
    // Lane bans (车道规则 · 限行): lane -> vehicle kinds that may not use it; road -> directions with bans
    // per kind (bit kind*2 + direction-1). Kinds: RoadRules.KCar .. KService.
@@ -138,7 +150,7 @@ namespace RoadLaneLock
    public NativeQueue<ulong>.ParallelWriter Exempt;
    // Per-vehicle scratch, set in Execute before each Process call and read by the helpers below. Safe in a
    // parallel job: every worker runs its own copy of this struct. Never read them outside Process.
-   byte kind;int kindIndex;Entity line;
+   byte kind;int kindIndex;Entity line;bool taxi;
 
    public void Execute(in ArchetypeChunk chunk,int unfilteredChunkIndex,bool useEnabledMask,in v128 chunkEnabledMask)
    {
@@ -153,6 +165,7 @@ namespace RoadLaneLock
     var layers=new NativeList<int3>(MaxLayers,Allocator.Temp);
     var plan=new NativeList<Entity>(MaxLayers,Allocator.Temp);
     bool work=chunk.Has(ref GarbageType)||chunk.Has(ref PostVanType)||chunk.Has(ref MaintenanceType);
+    taxi=chunk.Has(ref TaxiType);
     // Which 限行 kind this chunk's vehicles are (emergency vehicles: none, never restricted).
     kind=0;
     if(BanRoads.Count()>0)
@@ -175,7 +188,8 @@ namespace RoadLaneLock
      kindIndex=kind==0?-1:math.tzcnt((int)kind);
      line=routed?routes[i].m_Route:Entity.Null;
      var current=currents[i];var owner=pathOwners[i];
-     if(Process(entities[i],cars[i],work,ref owner,ref current,navigation[i],paths[i],ref steps,ref candidates,ref layers,ref plan))
+     bool pushed=Driveway(entities[i],cars[i],owner,ref current,navigation[i]);
+     if(Process(entities[i],cars[i],work,ref owner,ref current,navigation[i],paths[i],ref steps,ref candidates,ref layers,ref plan)||pushed)
      {currents[i]=current;pathOwners[i]=owner;}
     }
     steps.Dispose();candidates.Dispose();layers.Dispose();plan.Dispose();
@@ -244,6 +258,7 @@ namespace RoadLaneLock
      StopSamples.Enqueue(new StopSample{Vehicle=entity,Stopped=standing});
      if(standing&&!Held.ContainsKey(entity)&&(car.m_Flags&CarFlags.Emergency)==0)
      {
+      if(taxi&&ArriveHere(entity,car,ref current,pathOwner,nav,path)){Traces.Enqueue(trace);return true;}
       byte trigger=JamHeadTrigger(entity,pathOwner.m_State,current,nav,ref trace,out byte miss,out int queue,out uint standingFrames);
       if(miss!=0)JamMisses.Enqueue(Miss(entity,car,pathOwner,current,nav,miss,queue,standingFrames));
       if(trigger!=0)
@@ -623,6 +638,53 @@ namespace RoadLaneLock
     return (mask&Core.NavigationSafety.Direction(edge.m_EdgeDelta.x,edge.m_EdgeDelta.y))!=0;
    }
 
+   // Building driveways on a monitored road: a driveway lane belongs to the road and joins it sideways.
+   bool SideLane(Entity lane)=>lane!=Entity.Null&&CarLanes.TryGetComponent(lane,out var car)&&(car.m_Flags&NetFlags.SideConnection)!=0&&
+    Owners.TryGetComponent(lane,out var owner)&&Monitors.ContainsKey(owner.m_Owner)&&!DeletedLanes.HasComponent(lane);
+
+   const int PushFrames=180,ForceFrames=300; // 3 s / 5 s
+   // A vehicle turning into or out of a building that keeps the road waiting. Standing for people or
+   // bicycles 3 s in total (gaps do not restart it) it pushes through, the game's own way after 5 s in one
+   // go; 2 s more and it ignores whoever it waits for. Standing 4 s for traffic while across the road it
+   // gives up crossing (done on the main thread, see GiveUpCrossing).
+   bool Driveway(Entity vehicle,Car car,in PathOwner owner,ref CarCurrentLane current,DynamicBuffer<CarNavigationLane> nav)
+   {
+    bool side=SideLane(current.m_Lane);
+    if(!side&&!Monitored(current.m_Lane))return false;
+    bool standing=Standing(vehicle);
+    Blockers.TryGetComponent(vehicle,out var blocker);
+    if(standing&&!side)
+    {
+     var ahead=Root(blocker.m_Blocker);
+     if(ahead!=Entity.Null&&SideWaits.ContainsKey(ahead))SideSamples.Enqueue(new SideSample{Vehicle=ahead,Kind=3});
+    }
+    if((car.m_Flags&CarFlags.Emergency)!=0||current.m_ChangeLane!=Entity.Null)return false;
+    if(!side)
+    {
+     bool turning=false;
+     for(int i=0;i<nav.Length&&i<3&&!turning;i++)turning=SideLane(nav[i].m_Lane);
+     if(!turning)return false;
+    }
+    bool known=SideWaits.TryGetValue(vehicle,out var wait);
+    bool walkers=blocker.m_Blocker!=Entity.Null&&(Creatures.HasComponent(blocker.m_Blocker)||Bicycles.HasComponent(blocker.m_Blocker));
+    // A short gap between two people still counts as waiting for them.
+    bool forWalkers=walkers||(blocker.m_Blocker==Entity.Null&&blocker.m_Type==BlockerType.None&&known&&wait.Walk>0);
+    SideSamples.Enqueue(new SideSample{Vehicle=vehicle,Kind=(byte)(!standing?0:forWalkers?1:2)});
+    if(!known||wait.Blocks==0||Frame-wait.Blocks>120||Frame-wait.Seen>64)return false;
+    if(walkers&&wait.Walk>=PushFrames)
+    {
+     bool force=wait.Walk>=ForceFrames;
+     if(force?(current.m_LaneFlags&VFlags.IgnoreBlocker)==0:(current.m_LaneFlags&VFlags.PushBlockers)==0)
+      SideSamples.Enqueue(new SideSample{Vehicle=vehicle,Lane=current.m_Lane,For=blocker.m_Blocker,Kind=(byte)(force?6:5)});
+     current.m_LaneFlags|=VFlags.PushBlockers;
+     if(force)current.m_LaneFlags|=VFlags.IgnoreBlocker;
+     return true;
+    }
+    if(side&&standing&&!walkers&&wait.Stand>=HeadFrames&&(owner.m_State&(PathFlags.Pending|PathFlags.Obsolete|PathFlags.Failed))==0)
+     SideSamples.Enqueue(new SideSample{Vehicle=vehicle,Lane=current.m_Lane,For=blocker.m_Blocker,Kind=4});
+    return false;
+   }
+
    bool OnLane(Entity vehicle,Entity lane)
    {
     if(!LaneObjects.TryGetBuffer(lane,out var objects))return false;
@@ -638,7 +700,8 @@ namespace RoadLaneLock
    {
     var m=new JamMiss{Vehicle=vehicle,Lane=current.m_Lane,Reason=reason,Queue=queue,Standing=standing,Path=owner.m_State,Car=car.m_Flags,
      LaneFlags=current.m_LaneFlags,Signal=SignalOf(current.m_Lane),NextSignal=-1,Nav=(byte)math.min(nav.Length,255)};
-    if(Blockers.TryGetComponent(vehicle,out var blocker))m.Blocker=(byte)blocker.m_Type;
+    if(Blockers.TryGetComponent(vehicle,out var blocker)){m.Blocker=(byte)blocker.m_Type;m.BlockedBy=Root(blocker.m_Blocker);}
+    if(nav.Length>0){m.End=nav[0].m_Lane;m.EndFlags=nav[0].m_Flags;}
     var road=Owners.TryGetComponent(current.m_Lane,out var o)?o.m_Owner:Entity.Null;
     for(int i=0;i<nav.Length&&i<4;i++)
     {
@@ -711,6 +774,34 @@ namespace RoadLaneLock
     if(standing>=LongFrames)return 3;
     miss=6;
     return 0;
+   }
+
+   // A taxi whose route has one step left, a sideways move to another lane of this very road where it
+   // would let people in or out, can stand there for good. After 15 s with vehicles waiting behind it,
+   // let it stop in its own lane: the game starts boarding once the route's end counts as reached.
+   const float ArriveDistance=20f;
+   bool ArriveHere(Entity vehicle,Car car,ref CarCurrentLane current,in PathOwner owner,DynamicBuffer<CarNavigationLane> nav,DynamicBuffer<PathElement> path)
+   {
+    const VFlags other=VFlags.Waypoint|VFlags.ParkingSpace|VFlags.TransformTarget|VFlags.Area|VFlags.Connection|VFlags.Queue;
+    if(nav.Length!=1||owner.m_ElementIndex<path.Length||(owner.m_State&(PathFlags.Pending|PathFlags.Obsolete|PathFlags.Failed|PathFlags.Updated))!=0)return false;
+    var end=nav[0];
+    if((end.m_Flags&VFlags.EndOfPath)==0||((end.m_Flags|current.m_LaneFlags)&other)!=0)return false;
+    if(!StoppedSince.TryGetValue(vehicle,out uint since)||Frame-since<LongFrames)return false;
+    if(!EdgeLanes.HasComponent(end.m_Lane)||!Owners.TryGetComponent(end.m_Lane,out var endRoad)||!Owners.TryGetComponent(current.m_Lane,out var road)||endRoad.m_Owner!=road.m_Owner)return false;
+    if(!Curves.TryGetComponent(current.m_Lane,out var curve)||math.abs(end.m_CurvePosition.y-current.m_CurvePosition.x)*curve.m_Length>ArriveDistance)return false;
+    // Red light, or an ordinary place in a queue (a vehicle ahead on its own lane): not stuck.
+    Blockers.TryGetComponent(vehicle,out var blocker);
+    if(blocker.m_Type==BlockerType.Signal)return false;
+    var ahead=Root(blocker.m_Blocker);
+    if(ahead!=Entity.Null&&OnLane(ahead,current.m_Lane))return false;
+    QueueBehind(vehicle,current,out int count,out _);
+    if(count==0)return false;
+    JamMisses.Enqueue(Miss(vehicle,car,owner,current,nav,10,count,Frame-since));
+    current.m_CurvePosition.z=current.m_CurvePosition.x;
+    current.m_LaneFlags&=~(VFlags.IsBlocked|VFlags.UpdateOptimalLane|VFlags.GroupTarget|VFlags.TurnLeft|VFlags.TurnRight);
+    current.m_LaneFlags|=VFlags.EndOfPath|VFlags.EndReached|VFlags.FixedLane;
+    nav.Clear();
+    return true;
    }
 
    // Standing vehicles queued bumper to bumper behind the head on its lane: how many, and where
@@ -1011,6 +1102,9 @@ namespace RoadLaneLock
   private NativeParallelHashMap<Entity,int2> watch;
   private NativeQueue<WatchEvent> watchEvents;
   private NativeQueue<JamMiss> jamMisses;
+  private NativeParallelHashMap<Entity,SideWait> sideWaits;
+  private NativeQueue<SideSample> sideSamples;
+  private readonly Dictionary<Entity,byte> sideLogged=new Dictionary<Entity,byte>();
   private readonly Dictionary<Entity,byte> missLogged=new Dictionary<Entity,byte>();
   private int monitorRevision=-1;
   private uint nextHeldSweep;
@@ -1093,6 +1187,8 @@ namespace RoadLaneLock
    watch=new NativeParallelHashMap<Entity,int2>(64,Allocator.Persistent);
    watchEvents=new NativeQueue<WatchEvent>(Allocator.Persistent);
    jamMisses=new NativeQueue<JamMiss>(Allocator.Persistent);
+   sideWaits=new NativeParallelHashMap<Entity,SideWait>(64,Allocator.Persistent);
+   sideSamples=new NativeQueue<SideSample>(Allocator.Persistent);
    traces=new NativeQueue<HookTrace>(Allocator.Persistent);
    stopEvents=new NativeQueue<StopEvent>(Allocator.Persistent);
    decisions=new NativeParallelMultiHashMap<Entity,ulong>(256,Allocator.Persistent);
@@ -1122,6 +1218,8 @@ namespace RoadLaneLock
    if(watch.IsCreated)watch.Dispose();
    if(watchEvents.IsCreated)watchEvents.Dispose();
    if(jamMisses.IsCreated)jamMisses.Dispose();
+   if(sideWaits.IsCreated)sideWaits.Dispose();
+   if(sideSamples.IsCreated)sideSamples.Dispose();
    if(traces.IsCreated)traces.Dispose();
    if(stopEvents.IsCreated)stopEvents.Dispose();
    if(decisions.IsCreated)decisions.Dispose();
@@ -1140,7 +1238,7 @@ namespace RoadLaneLock
   protected override void OnStopRunning()
   {
    job.Complete();exempt.Clear();traces.Clear();tracked.Clear();held.Clear();stopEvents.Clear();decisions.Clear();skipCounts.Clear();stopSamples.Clear();stoppedSince.Clear();stallFree.Clear();
-   jamHeads.Clear();watch.Clear();watchEvents.Clear();jamMisses.Clear();missLogged.Clear();stuckHeads.Clear();jams.Clear();JamRevision++;monitorRevision=-1;log.Flush(EntityManager,World,"执行器关闭");
+   jamHeads.Clear();watch.Clear();watchEvents.Clear();jamMisses.Clear();sideWaits.Clear();sideSamples.Clear();sideLogged.Clear();missLogged.Clear();stuckHeads.Clear();jams.Clear();JamRevision++;monitorRevision=-1;log.Flush(EntityManager,World,"执行器关闭");
    base.OnStopRunning();
   }
 
@@ -1215,8 +1313,12 @@ namespace RoadLaneLock
      Reason=m.Reason<missReasons.Length?missReasons[m.Reason]:"?",Queue=m.Queue,Seconds=(int)(m.Standing/60),
      Move=moves[m.Move<moves.Length?m.Move:0],Blocker=((BlockerType)m.Blocker).ToString(),Path=m.Path.ToString(),Car=m.Car.ToString(),
      LaneFlags=m.LaneFlags.ToString(),NextFlags=m.Next==Entity.Null?null:m.NextFlags.ToString(),NextIsJunction=m.Next!=Entity.Null&&!EntityManager.HasComponent<EdgeLane>(m.Next),
-     Signal=SignalName(m.Signal),NextSignal=SignalName(m.NextSignal),Nav=m.Nav});
+     Signal=SignalName(m.Signal),NextSignal=SignalName(m.NextSignal),Nav=m.Nav,
+     BlockedBy=m.BlockedBy==Entity.Null?null:Id(m.BlockedBy),BlockedByKind=m.BlockedBy==Entity.Null||!EntityManager.Exists(m.BlockedBy)?null:LaneHookLog.Kind(EntityManager,m.BlockedBy),
+     BlockedByMoving=EntityManager.Exists(m.BlockedBy)&&EntityManager.HasComponent<Game.Objects.Moving>(m.BlockedBy),
+     Lane=m.Lane.Index,StepLane=m.End.Index,StepFlags=m.End==Entity.Null?null:m.EndFlags.ToString()});
    }
+   DrainSides(frame);
    SweepJams(frame);
    // Kerb stop decisions: remembered per vehicle and road side; consecutive skips counted per road side.
    while(stopEvents.TryDequeue(out var e))
@@ -1249,6 +1351,9 @@ namespace RoadLaneLock
     var free=stallFree.GetKeyArray(Allocator.Temp);
     foreach(var key in free)if(stallFree.TryGetValue(key,out uint at)&&frame-at>3600)stallFree.Remove(key);
     free.Dispose();
+    var sides=sideWaits.GetKeyArray(Allocator.Temp);
+    foreach(var key in sides)if(sideWaits.TryGetValue(key,out var w)&&frame-w.Seen>600){sideWaits.Remove(key);sideLogged.Remove(key);}
+    sides.Dispose();
    }
    if(ruleRevision!=rules.RuleRevision)
    {
@@ -1259,6 +1364,14 @@ namespace RoadLaneLock
    }
    if(monitorRevision!=rules.MonitorRevision)
    {
+    // Up to 0.3.26 a one-way street could be monitored against its traffic (a bicycle lane counted). Roads
+    // with no direction at all are left alone: they may be mid-rebuild.
+    monitorBuffer.Clear();monitorBuffer.AddRange(rules.MonitoredRoads);
+    foreach(var road in monitorBuffer)
+    {
+     byte has=RoadPickTool.MotorDirections(EntityManager,road);
+     if(has==1||has==2)rules.SetMonitoring(road,(byte)(3-has),false);
+    }
     monitorRevision=rules.MonitorRevision;monitorMap.Clear();monitorBuffer.Clear();
     foreach(var road in rules.MonitoredRoads)if(!monitorBuffer.Contains(road))monitorBuffer.Add(road);
     foreach(var road in monitorBuffer)
@@ -1322,7 +1435,8 @@ namespace RoadLaneLock
     Controllers=GetComponentLookup<Controller>(true),
     LaneObjects=GetBufferLookup<LaneObject>(true),
     StoppedSince=stoppedSince,StallFree=stallFree,StopSamples=stopSamples.AsParallelWriter(),Frame=frame,
-    Monitors=monitorMap,JamHeads=jamHeads,Watch=watch,WatchEvents=watchEvents.AsParallelWriter(),JamMisses=jamMisses.AsParallelWriter(),Signals=GetComponentLookup<LaneSignal>(true),
+    Monitors=monitorMap,JamHeads=jamHeads,Watch=watch,WatchEvents=watchEvents.AsParallelWriter(),JamMisses=jamMisses.AsParallelWriter(),SideWaits=sideWaits,SideSamples=sideSamples.AsParallelWriter(),
+    Creatures=GetComponentLookup<Game.Creatures.Creature>(true),Bicycles=GetComponentLookup<Game.Vehicles.Bicycle>(true),Signals=GetComponentLookup<LaneSignal>(true),
     BanLanes=banLanes,BanRoads=banRoads,PersonalType=GetComponentTypeHandle<Game.Vehicles.PersonalCar>(true),BicycleType=GetComponentTypeHandle<Game.Vehicles.Bicycle>(true),TaxiType=GetComponentTypeHandle<Game.Vehicles.Taxi>(true),BusType=GetComponentTypeHandle<Game.Vehicles.PublicTransport>(true),TruckType=GetComponentTypeHandle<Game.Vehicles.DeliveryTruck>(true),HearseType=GetComponentTypeHandle<Game.Vehicles.Hearse>(true),ParkMaintenanceType=GetComponentTypeHandle<Game.Vehicles.ParkMaintenanceVehicle>(true),PrefabType=GetComponentTypeHandle<Game.Prefabs.PrefabRef>(true),MotoPrefabs=motoPrefabs,
     RouteType=GetComponentTypeHandle<Game.Routes.CurrentRoute>(true),LineExempt=lineExempt,Exempt=exempt.AsParallelWriter()
    },query,Dependency);
@@ -1339,9 +1453,111 @@ namespace RoadLaneLock
    if(EntityManager.HasComponent<Aggregated>(road)){var street=EntityManager.GetComponentData<Aggregated>(road).m_Aggregate;if(EntityManager.Exists(street))road=street;}
    try{return nameSystem.GetRenderedLabelName(road);}catch{return null;}
   }
-  static readonly string[] missReasons={"","停靠或作业","没有阻挡对象","等红灯超过15秒","不是转弯或掉头","路口车道里有车","排队还不够长","等新路线","找不到直行路线","锁定车道上停住20秒，已解锁交还原版"};
+  static readonly string[] missReasons={"","停靠或作业","没有阻挡对象","等红灯超过15秒","不是转弯或掉头","路口车道里有车","排队还不够长","等新路线","找不到直行路线","锁定车道上停住20秒，已解锁交还原版","出租车卡在最后一步，已就地上下客"};
   static string Id(Entity e)=>e.Index+"/"+e.Version;
   Entity OwnerOf(Entity lane)=>lane!=Entity.Null&&EntityManager.Exists(lane)&&EntityManager.HasComponent<Owner>(lane)?EntityManager.GetComponentData<Owner>(lane).m_Owner:Entity.Null;
+
+  // Vehicles at building driveways of monitored roads: standing times, and crossings given up.
+  void DrainSides(uint frame)
+  {
+   while(sideSamples.TryDequeue(out var s))
+   {
+    bool known=sideWaits.TryGetValue(s.Vehicle,out var w);
+    if(s.Kind==3){if(!known)continue;w.Blocks=frame;}
+    else if(s.Kind==4)
+    {
+     if(!known||w.Stand==0)continue;
+     w.Stand=0; // not possible right now: look again after another 4 s
+     var result=GiveUpCrossing(s.Vehicle,s.Lane,frame,out var target);
+     if(target!=Entity.Null||!sideLogged.TryGetValue(s.Vehicle,out byte last)||last!=4)
+     {
+      sideLogged[s.Vehicle]=4;
+      var road=OwnerOf(s.Lane);
+      Diagnostics.Event("laneSideGiveUp",new{Id=Id(s.Vehicle),Kind=LaneHookLog.Kind(EntityManager,s.Vehicle),RoadId=road.Index,Road=RoadName(road),Result=result,Lane=s.Lane.Index,To=target.Index,BlockedBy=s.For==Entity.Null?null:Id(s.For)});
+     }
+    }
+    else if(s.Kind>=5)
+    {
+     if(!sideLogged.TryGetValue(s.Vehicle,out byte last)||last!=s.Kind)
+     {
+      sideLogged[s.Vehicle]=s.Kind;
+      var road=OwnerOf(s.Lane);
+      Diagnostics.Event("laneSidePush",new{Id=Id(s.Vehicle),Kind=LaneHookLog.Kind(EntityManager,s.Vehicle),RoadId=road.Index,Road=RoadName(road),Result=s.Kind==6?"还是不动，强制通过":"让行太久，开始挤过去",For=Id(s.For),Bicycle=EntityManager.Exists(s.For)&&EntityManager.HasComponent<Game.Vehicles.Bicycle>(s.For)});
+     }
+     continue;
+    }
+    else
+    {
+     if(known&&frame-w.Seen>64)w=default;
+     w.Seen=frame;
+     if(s.Kind==0)w.Stand=0;else{w.Stand+=16;if(s.Kind==1)w.Walk+=16;}
+    }
+    sideWaits.Remove(s.Vehicle);sideWaits.TryAdd(s.Vehicle,w);
+   }
+  }
+
+  // A vehicle standing across the road on a driveway lane joins the nearest lane on its own side and
+  // plans a new route. The vehicle is moved between the two lanes' object lists here, on the main thread,
+  // because the game's navigation only tracks lane moves it makes itself.
+  string GiveUpCrossing(Entity vehicle,Entity lane,uint frame,out Entity target)
+  {
+   target=Entity.Null;
+   if(!EntityManager.Exists(vehicle)||EntityManager.HasComponent<Deleted>(vehicle)||!EntityManager.HasComponent<CarCurrentLane>(vehicle)||!EntityManager.HasComponent<Moving>(vehicle)||!EntityManager.HasComponent<Blocker>(vehicle))return "车已不在";
+   if(EntityManager.HasBuffer<LayoutElement>(vehicle)&&EntityManager.GetBuffer<LayoutElement>(vehicle,true).Length>1)return "带挂车，不处理";
+   var current=EntityManager.GetComponentData<CarCurrentLane>(vehicle);
+   if(current.m_Lane!=lane||current.m_ChangeLane!=Entity.Null)return "已离开出入口";
+   if((EntityManager.GetComponentData<PathOwner>(vehicle).m_State&(PathFlags.Pending|PathFlags.Obsolete))!=0)return "正在找新路线";
+   var road=OwnerOf(lane);
+   if(road==Entity.Null||!EntityManager.HasComponent<Curve>(road)||!EntityManager.HasComponent<Curve>(lane)||!EntityManager.HasBuffer<Game.Net.SubLane>(road)||!EntityManager.HasBuffer<LaneObject>(lane))return "路段信息不全";
+   var axis=EntityManager.GetComponentData<Curve>(road).m_Bezier;
+   float Side(float3 p){MathUtils.Distance(axis.xz,p.xz,out float t);var c=MathUtils.Position(axis,t);var f=math.normalizesafe(MathUtils.Tangent(axis,t));return math.dot(p.xz-c.xz,new float2(f.z,-f.x));}
+   var path=EntityManager.GetComponentData<Curve>(lane).m_Bezier;
+   float from=Side(path.a),to=Side(path.d);
+   if(from*to>=0||math.abs(from)<.5f||math.abs(to)<.5f)return "不跨中线";
+   var position=EntityManager.GetComponentData<Game.Objects.Transform>(vehicle).m_Position;
+   if(Side(position)*math.sign(from)<-1f)return "车身已过中线";
+   float best=float.MaxValue,at=0f;
+   foreach(var sub in EntityManager.GetBuffer<Game.Net.SubLane>(road,true))
+   {
+    var l=sub.m_SubLane;
+    if((sub.m_PathMethods&PathMethod.Road)==0||!EntityManager.Exists(l)||EntityManager.HasComponent<Deleted>(l)||EntityManager.HasComponent<MasterLane>(l)||!EntityManager.HasComponent<EdgeLane>(l)||
+       !EntityManager.HasComponent<Game.Net.CarLane>(l)||!EntityManager.HasComponent<Curve>(l)||!EntityManager.HasBuffer<LaneObject>(l))continue;
+    var flags=EntityManager.GetComponentData<Game.Net.CarLane>(l).m_Flags;
+    if((flags&(NetFlags.SideConnection|NetFlags.Twoway|NetFlags.Forbidden|NetFlags.PublicOnly))!=0)continue;
+    if(EntityManager.HasComponent<SlaveLane>(l)&&(EntityManager.GetComponentData<SlaveLane>(l).m_Flags&(SlaveLaneFlags.MiddleStart|SlaveLaneFlags.MiddleEnd))!=0)continue;
+    var curve=EntityManager.GetComponentData<Curve>(l);
+    if(Side(MathUtils.Position(curve.m_Bezier,.5f))*from<=0)continue;
+    float distance=MathUtils.Distance(curve.m_Bezier.xz,position.xz,out float t);
+    float length=math.max(1f,curve.m_Length),here=t*length;
+    if(distance>=best||distance>8f||length-here<6f)continue;
+    // Room to straighten out in front of it.
+    bool free=true;
+    foreach(var o in EntityManager.GetBuffer<LaneObject>(l,true))
+    {
+     if(o.m_LaneObject==vehicle)continue;
+     float low=math.cmin(o.m_CurvePosition)*length,high=math.cmax(o.m_CurvePosition)*length;
+     if(high>here&&low<here+6f){free=false;break;}
+    }
+    if(!free)continue;
+    best=distance;target=l;at=math.saturate((here+4f)/length);
+   }
+   if(target==Entity.Null)return "本侧车道没有空位";
+   NetUtils.RemoveLaneObject(EntityManager.GetBuffer<LaneObject>(lane),vehicle);
+   NetUtils.AddLaneObject(EntityManager.GetBuffer<LaneObject>(target),vehicle,new float2(at,at));
+   current.m_Lane=target;current.m_CurvePosition=new float3(at,at,1f);
+   current.m_LaneFlags=VFlags.FixedLane|VFlags.ClearedForPathfind;
+   current.m_ChangeProgress=0f;current.m_LanePosition=0f;current.m_Duration=0f;current.m_Distance=0f;
+   EntityManager.SetComponentData(vehicle,current);
+   EntityManager.SetComponentData(vehicle,default(Blocker));
+   EntityManager.GetBuffer<CarNavigationLane>(vehicle).Clear();
+   EntityManager.GetBuffer<PathElement>(vehicle).Clear();
+   var owner=EntityManager.GetComponentData<PathOwner>(vehicle);
+   owner.m_ElementIndex=0;owner.m_State|=PathFlags.Obsolete;
+   EntityManager.SetComponentData(vehicle,owner);
+   // The new route must not start with an unsafe U-turn.
+   held.Remove(vehicle);watch.Remove(vehicle);watch.TryAdd(vehicle,new int2(0,(int)frame));
+   return "放弃跨线，并入本侧车道";
+  }
 
   // Results that change what the executor tracks: held exits, handoffs, jam heads and their followers.
   void OnExtra(HookTrace t,uint frame)

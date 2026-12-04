@@ -50,6 +50,7 @@ namespace RoadLaneLock
   private Entity anchorRoad,previewRoad,anchorCacheRoad;
   private byte previewDirection;
   private RoadPickTool.Anchor? first,second;
+  private int firstGone,secondGone; // publishes in a row without lanes in that direction
   private static object Project(RoadPickTool.Anchor? anchor,UnityEngine.Camera camera)
   {
    if(!anchor.HasValue||camera==null)return null;
@@ -129,10 +130,7 @@ namespace RoadLaneLock
   }
   private bool HasMotorDirection(Entity road,byte direction)
   {
-   if(!EntityManager.HasBuffer<Game.Net.SubLane>(road))return false;
-   foreach(var sub in EntityManager.GetBuffer<Game.Net.SubLane>(road,true))
-    if(RoadPickTool.LaneDirection(EntityManager,sub.m_SubLane)==direction)return true;
-   return false;
+   return (RoadPickTool.MotorDirections(EntityManager,road)&direction)!=0;
   }
   private bool Validate(string json,out Request r,out Entity e)
   {
@@ -279,14 +277,16 @@ namespace RoadLaneLock
    // button ran away from under the mouse. Recomputed only for another road (or when one was missing).
    var freshFirst=anchorRoad!=Entity.Null?picker.FindAnchor(e,1):null;
    var freshSecond=anchorRoad!=Entity.Null?picker.FindAnchor(e,2):null;
-   if(anchorRoad==Entity.Null||anchorRoad!=anchorCacheRoad){first=freshFirst;second=freshSecond;anchorCacheRoad=anchorRoad;}
+   if(anchorRoad==Entity.Null||anchorRoad!=anchorCacheRoad){first=freshFirst;second=freshSecond;anchorCacheRoad=anchorRoad;firstGone=secondGone=0;}
    else
    {
     float Shift(RoadPickTool.Anchor? a,RoadPickTool.Anchor? b)=>a.HasValue&&b.HasValue?math.distance(a.Value.Center,b.Value.Center):0f;
     float s1=Shift(first,freshFirst),s2=Shift(second,freshSecond);
     if(s1>1f||s2>1f)Diagnostics.Event("anchorShift",new{RoadId=anchorRoad.Index,Road=RoadName(anchorRoad),First=s1,Second=s2,Monitor=monitorOpen});
     if(!first.HasValue)first=freshFirst;if(!second.HasValue)second=freshSecond;
-    if(!freshFirst.HasValue)first=null;if(!freshSecond.HasValue)second=null;
+    // Lanes vanish for a moment while a road is rebuilt: drop a button only when its direction stays gone.
+    firstGone=freshFirst.HasValue?0:firstGone+1;secondGone=freshSecond.HasValue?0:secondGone+1;
+    if(firstGone>=6)first=null;if(secondGone>=6)second=null;
    }
    var controls=new[]{first.HasValue?new {Direction=1,On=(mask&1)!=0}:null,second.HasValue?new {Direction=2,On=(mask&2)!=0}:null};
    if(e!=describedRoad){describedRoad=e;description=RoadRuleService.Describe(EntityManager,e);}
