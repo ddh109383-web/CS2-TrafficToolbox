@@ -239,10 +239,17 @@ click('自行车 · 可通行');{const e=JSON.parse(events.at(-1)[2]);assert.equ
 state.LaneRules.Notice='每个方向至少留一条车道给货车';assert.match(text(render()),/每个方向至少留一条车道给货车/);delete state.LaneRules.Notice;delete pose.Lanes;
 console.log('PASS: lane rules switcher, per-rule cards, speed slider, double yellow, lane bans per vehicle kind and badges');// 路口规则.
 state={ToolActive:true,JunctionOpen:true,Picking:true,Valid:false,Session:'jn',Junction:{Selected:false,HoverName:'沙洲大道与越海路路口',List:[]}};
-assert.match(text(render()),/沙洲大道与越海路路口/);assert.match(text(render()),/还没有禁止过街的路口/);
+assert.match(text(render()),/沙洲大道与越海路路口/);assert.match(text(render()),/还没有设规则的路口/);
 state.Picking=false;state.Junction={Selected:true,Index:9,Version:1,Name:'沙洲大道与越海路路口',Roads:4,Crossings:4,Closed:false,Auto:false,Warn:false,List:[{Index:9,Version:1,Name:'沙洲大道与越海路路口'}]};
 click('禁止行人过街');assert.deepEqual(JSON.parse(events.at(-1)[2]),{Session:'jn',Index:9,Version:1,Enable:true});assert.equal(events.at(-1)[1],'junctionRule');
 state.Junction.Closed=true;state.Junction.Warn=true;assert.match(text(render()),/相邻路口也没有可走的过街点/);
+assert.doesNotMatch(text(render()),/路口内可排队/);
+click('车辆进路口排队');assert.deepEqual(JSON.parse(events.at(-1)[2]),{Session:'jn',Index:9,Version:1,Enable:true});assert.equal(events.at(-1)[1],'junctionQueue');
+state.Junction.Queue=true;state.Junction.List=[{Index:9,Version:1,Name:'沙洲大道与越海路路口',Crossing:true,Queue:true},{Index:12,Version:1,Name:'星座路与霍桑公路路口',Crossing:false,Queue:true}];
+{const tx=text(render());assert.match(tx,/车辆直接开进路口，跟着前车排队/);assert.match(tx,/只适合匝道并入、分出这类路口/);assert.match(tx,/已设规则的路口/);assert.equal((tx.match(/路口内可排队/g)||[]).length,3);assert.equal((tx.match(/禁止行人过街/g)||[]).length,3);}
+state.Junction.QueueSignal=true;{const tx=text(render());assert.match(tx,/有红绿灯或停车标志/);assert.doesNotMatch(tx,/只适合匝道并入/);}
+click('车辆进路口排队');assert.equal(JSON.parse(events.at(-1)[2]).Enable,false);
+click('移除 星座路与霍桑公路路口');assert.equal(events.at(-1)[1],'removeJunction');assert.equal(JSON.parse(events.at(-1)[2]).Index,12);
 click('移除 沙洲大道与越海路路口');assert.equal(events.at(-1)[1],'removeJunction');
 click('选择另一个路口 ›');assert.equal(events.at(-1)[1],'deselectRoad');
 click('路口规则');click('车道规则');assert.equal(events.at(-1)[1],'pick');

@@ -557,5 +557,16 @@
  "{0}号线": "Ligne {0}",
  "柏林 U-Bahn": "U-Bahn de Berlin",
  "慕尼黑 U-Bahn": "U-Bahn de Munich",
- "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Un taxi arrêté 15 s juste avant son point de prise en charge ou de dépose, avec des véhicules derrière lui, fait monter ou descendre ses passagers sur place."
+ "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Un taxi arrêté 15 s juste avant son point de prise en charge ou de dépose, avec des véhicules derrière lui, fait monter ou descendre ses passagers sur place.",
+ "路口内可排队": "File interne autorisée",
+ "选一个路口设规则：关掉人行横道，或让车辆直接开进路口排队。": "Règles pour un carrefour : fermer ses passages piétons, ou laisser les véhicules entrer et faire la queue à l'intérieur.",
+ "车辆进路口排队": "Faire la queue dans le carrefour",
+ "车辆直接开进路口，跟着前车排队": "Les véhicules entrent et se placent derrière celui de devant",
+ "原版：出口放不下就停在路口外": "Par défaut : attendre dehors s'il n'y a pas de place après le carrefour",
+ "这个路口有红绿灯或停车标志：车辆仍会在路口外等，这个开关不起作用。": "Ce carrefour a des feux ou des stops : les véhicules attendent toujours dehors, cet interrupteur est sans effet.",
+ "排进路口的车会挡住横穿这个路口的车流：只适合匝道并入、分出这类路口，十字路口用了可能锁死。": "Les véhicules en file à l'intérieur bloquent la circulation qui traverse : à réserver aux insertions et sorties de bretelles ; sur un vrai carrefour, risque de blocage.",
+ "已设规则的路口": "Carrefours avec règles",
+ "还没有设规则的路口。点击地图上的路口开始。": "Aucune règle de carrefour. Cliquez sur un carrefour de la carte pour commencer.",
+ "移除规则": "Retirer les règles",
+ "原版车辆开进路口前，会先看出了路口那段路放不放得下自己，放不下就停在路口外，路口里不排队。开启「车辆进路口排队」后，这个路口的直行车道不再做这项检查，车会开进去跟着前车排；转弯车道仍按原版。": "Avant d'entrer dans un carrefour, un véhicule vérifie qu'il y a de la place pour lui sur la voie suivante ; sinon il attend dehors et personne ne fait la queue dedans. Avec « Faire la queue dans le carrefour », les voies tout droit de ce carrefour sautent ce contrôle : les véhicules entrent et font la queue. Les voies de virage gardent le contrôle du jeu."
 }

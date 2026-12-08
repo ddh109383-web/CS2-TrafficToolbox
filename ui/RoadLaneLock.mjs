@@ -1131,9 +1131,10 @@ function ruleSign(kind,size,value){
  if(kind==='speed')return h('span',{className:'rll-badge2','data-kind':'speed',style:{width:size+'rem',height:size+'rem'}},value||'');
  if(kind==='truck')return kindIcon(8,size,true);
  const art=kind==='yellow'?[h('path',{key:'a',d:'M13 5V27M19 5V27',stroke:'#f0be3c',strokeWidth:2.6})]
-  :kind==='walk'?[h('circle',{key:'a',cx:16,cy:8,r:2.4}),h('path',{key:'b',d:'M16 11L14 18L17 21L16 27M14 18L11 26M15 13L19 16M15 13L11 16'})]:[];
+  :kind==='walk'?[h('circle',{key:'a',cx:16,cy:8,r:2.4}),h('path',{key:'b',d:'M16 11L14 18L17 21L16 27M14 18L11 26M15 13L19 16M15 13L11 16'})]
+  :kind==='queue'?[h('rect',{key:'a',x:12,y:3,width:8,height:7,rx:1.6}),h('rect',{key:'b',x:12,y:12.5,width:8,height:7,rx:1.6}),h('rect',{key:'c',x:12,y:22,width:8,height:7,rx:1.6}),h('path',{key:'d',d:'M6 4V28M26 4V28',strokeDasharray:'2.5 2.5',opacity:.6})]:[];
  return h('svg',{'aria-hidden':true,width:size,height:size,viewBox:'0 0 32 32',fill:'none',stroke:'#e8ecf0',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round',style:{flexShrink:0}},
-  ...art,kind!=='yellow'&&ring,kind!=='yellow'&&slash);
+  ...art,kind!=='yellow'&&kind!=='queue'&&ring,kind!=='yellow'&&kind!=='queue'&&slash);
 }
 function RuleSwitch({on,title,status,sign,disabled,onToggle,label}){
  return h('div',{className:'rll-dircaps'},h('button',{type:'button',className:'rll-dircap','data-on':on?'1':'0',role:'switch','aria-checked':on,'aria-label':label||title,disabled,onClick:e=>{e?.stopPropagation();if(!disabled)onToggle();}},
@@ -1375,20 +1376,26 @@ function junctionArt(roads){
   h('div',{className:'rll-artbox'},junctionArt(j.Roads)),
   h('div',{className:'rll-hero-text'},
    h('strong',null,picking?(j.HoverName||t('选择路口')):j.Name),
-   !picking&&h('div',{className:'rll-pills'},statPill(t('{0} 条路',j.Roads)),statPill(t('{0} 处过街',j.Crossings)),statPill(j.Closed||j.Auto?t('禁止行人过街'):t('可过街'),j.Closed||j.Auto?'mint':'')),
-   h('small',{className:'rll-desc'},t('关掉这个路口的人行横道（包括没画斑马线的横穿），行人改走天桥或别的路口。')),
+   !picking&&h('div',{className:'rll-pills'},statPill(t('{0} 条路',j.Roads)),statPill(t('{0} 处过街',j.Crossings)),statPill(j.Closed||j.Auto?t('禁止行人过街'):t('可过街'),j.Closed||j.Auto?'mint':''),j.Queue&&statPill(t('路口内可排队'),'mint')),
+   h('small',{className:'rll-desc'},t('选一个路口设规则：关掉人行横道，或让车辆直接开进路口排队。')),
    picking&&h('small',{className:'rll-hint'},t('鼠标悬停路口高亮，左键选中；选中后右键退出'))),
   !picking&&h('button',{type:'button',className:'rll-cta',onClick:()=>trigger('RoadLaneLock','deselectRoad')},t('选择另一个路口 ›')));
  return shellView(t('路口规则'),heading(t('路口规则'),h('small',{className:'rll-count'},t('已设 {0} 处',list.length))),card,
   !picking&&h(RuleSwitch,{on:!!j.Closed,title:t('禁止行人过街'),status:j.Closed?t('人行横道已关闭 · 路面已涂标志'):j.Auto?t('双黄线已自动关闭'):t('行人可过街'),sign:ruleSign('walk',26),
    onToggle:()=>trigger('RoadLaneLock','junctionRule',JSON.stringify({Session:s.Session,Index:j.Index,Version:j.Version,Enable:!j.Closed}))}),
   !picking&&j.Warn&&h('p',{className:'rll-note',style:{color:'#f1be72'}},t('相邻路口也没有可走的过街点：两侧的人可能要绕很远，部分建筑可能走不到。')),
-  list.length>0?h('div',null,h('div',{className:'rll-listhead'},h('span',null,t('已禁止过街的路口')),h('small',null,t('点击定位'))),
+  !picking&&h(RuleSwitch,{on:!!j.Queue,title:t('车辆进路口排队'),status:j.Queue?t('车辆直接开进路口，跟着前车排队'):t('原版：出口放不下就停在路口外'),sign:ruleSign('queue',26),
+   onToggle:()=>trigger('RoadLaneLock','junctionQueue',JSON.stringify({Session:s.Session,Index:j.Index,Version:j.Version,Enable:!j.Queue}))}),
+  !picking&&j.QueueSignal&&h('p',{className:'rll-note',style:{color:'#f1be72'}},t('这个路口有红绿灯或停车标志：车辆仍会在路口外等，这个开关不起作用。')),
+  !picking&&j.Queue&&!j.QueueSignal&&h('p',{className:'rll-note',style:{color:'#f1be72'}},t('排进路口的车会挡住横穿这个路口的车流：只适合匝道并入、分出这类路口，十字路口用了可能锁死。')),
+  list.length>0?h('div',null,h('div',{className:'rll-listhead'},h('span',null,t('已设规则的路口')),h('small',null,t('点击定位'))),
    ...list.map(x=>h('div',{key:x.Index+'/'+x.Version,className:'rll-rulecard',...rowGo(()=>trigger('RoadLaneLock','focusJunction',target(x)))},
     h('button',{type:'button',className:'rll-rulename',title:t('定位到 {0}',x.Name),onClick:own(()=>trigger('RoadLaneLock','focusJunction',target(x)))},x.Name),
-    h('button',{type:'button',className:'rll-iconbtn','aria-label':t('移除 {0}',x.Name),title:t('恢复过街'),onClick:own(()=>trigger('RoadLaneLock','removeJunction',target(x)))},trashIcon)))):h('p',{className:'rll-empty'},t('还没有禁止过街的路口。点击地图上的路口开始。')),
+    x.Crossing!==false&&statPill(t('禁止行人过街'),'mint'),x.Queue&&statPill(t('路口内可排队'),'mint'),
+    h('button',{type:'button',className:'rll-iconbtn','aria-label':t('移除 {0}',x.Name),title:t('移除规则'),onClick:own(()=>trigger('RoadLaneLock','removeJunction',target(x)))},trashIcon)))):h('p',{className:'rll-empty'},t('还没有设规则的路口。点击地图上的路口开始。')),
   pageFold(h('p',null,t('原版行人在路口（包括没画斑马线的接头）横穿只是多算一笔代价，抄近路省得多就会横穿。这里直接把横道设为不可通行，省多少路都不会走。')),
    h('p',null,t('交通路线视图里，这个路口不再出现横穿的绿色行人线就是生效了。')),
+   h('p',null,t('原版车辆开进路口前，会先看出了路口那段路放不放得下自己，放不下就停在路口外，路口里不排队。开启「车辆进路口排队」后，这个路口的直行车道不再做这项检查，车会开进去跟着前车排；转弯车道仍按原版。')),
    h('p',null,t('规则随城市存档保存；存档时临时还原，卸载本模组后存档里不留改动。'))));
 }
 function Panel(){

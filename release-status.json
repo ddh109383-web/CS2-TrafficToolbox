@@ -1,7 +1,7 @@
 {
-  "Version": "0.3.27-alpha",
+  "Version": "0.3.28-alpha",
   "Installable": true,
   "Channel": "paradox-mods",
-  "LiveVerified": false,
-  "Reason": "0.3.27: bicycle lanes no longer count as a travel direction; people run to taxis that stop on monitored roads. Not yet tested in game."
+  "LiveVerified": true,
+  "Reason": "0.3.28: junction rule \"queue inside the junction\" (straight lanes of chosen nodes lose the Forward flag at runtime). Verified in game: cars queue inside the junction, ramp merges not stuck, setting survives save/load."
 }

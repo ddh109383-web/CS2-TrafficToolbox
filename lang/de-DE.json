@@ -557,5 +557,16 @@
  "{0}号线": "Linie {0}",
  "柏林 U-Bahn": "U-Bahn Berlin",
  "慕尼黑 U-Bahn": "U-Bahn München",
- "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Ein Taxi, das kurz vor dem Ein- oder Ausstieg 15 s steht und hinter dem sich Fahrzeuge stauen, lässt die Fahrgäste an Ort und Stelle ein- oder aussteigen."
+ "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Ein Taxi, das kurz vor dem Ein- oder Ausstieg 15 s steht und hinter dem sich Fahrzeuge stauen, lässt die Fahrgäste an Ort und Stelle ein- oder aussteigen.",
+ "路口内可排队": "Stauen im Knoten erlaubt",
+ "选一个路口设规则：关掉人行横道，或让车辆直接开进路口排队。": "Regeln für eine Kreuzung: Übergänge sperren oder Fahrzeuge in die Kreuzung einfahren und dort anstellen lassen.",
+ "车辆进路口排队": "In der Kreuzung anstellen",
+ "车辆直接开进路口，跟着前车排队": "Fahrzeuge fahren ein und stellen sich hinter dem Vordermann an",
+ "原版：出口放不下就停在路口外": "Spielstandard: draußen warten, wenn hinter der Kreuzung kein Platz ist",
+ "这个路口有红绿灯或停车标志：车辆仍会在路口外等，这个开关不起作用。": "Diese Kreuzung hat Ampeln oder Stoppschilder: Fahrzeuge warten weiterhin davor, der Schalter wirkt hier nicht.",
+ "排进路口的车会挡住横穿这个路口的车流：只适合匝道并入、分出这类路口，十字路口用了可能锁死。": "Fahrzeuge in der Kreuzung blockieren den Querverkehr: nur dort nutzen, wo Rampen ein- oder ausfädeln; an einer echten Kreuzung droht Stillstand.",
+ "已设规则的路口": "Kreuzungen mit Regeln",
+ "还没有设规则的路口。点击地图上的路口开始。": "Noch keine Kreuzungsregeln. Klicke auf eine Kreuzung auf der Karte.",
+ "移除规则": "Regeln entfernen",
+ "原版车辆开进路口前，会先看出了路口那段路放不放得下自己，放不下就停在路口外，路口里不排队。开启「车辆进路口排队」后，这个路口的直行车道不再做这项检查，车会开进去跟着前车排；转弯车道仍按原版。": "Vor einer Kreuzung prüft ein Fahrzeug, ob dahinter Platz für es ist; sonst wartet es davor, und in der Kreuzung staut sich niemand. Mit „In der Kreuzung anstellen“ entfällt diese Prüfung für die Geradeausspuren dieser Kreuzung: Fahrzeuge fahren ein und stellen sich an. Abbiegespuren behalten die Prüfung des Spiels."
 }

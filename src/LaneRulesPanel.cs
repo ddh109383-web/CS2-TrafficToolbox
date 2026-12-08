@@ -93,7 +93,11 @@ namespace RoadLaneLock
     if(!junctionOpen||!ReadNode(json,out var c,out var node)||node!=picker.SelectedNode)return;
     Rules.SetNoCrossing(node,c.Enable);NoteEffect(node,"禁止行人过街",c.Enable);Publish();
    }));
-   AddBinding(new TriggerBinding<string>("RoadLaneLock","removeJunction",json=>{if(ReadNode(json,out var c,out var node)){Rules.SetNoCrossing(node,false);Publish();}}));
+   AddBinding(new TriggerBinding<string>("RoadLaneLock","junctionQueue",json=>{
+    if(!junctionOpen||!ReadNode(json,out var c,out var node)||node!=picker.SelectedNode)return;
+    Rules.SetQueueInside(node,c.Enable);NoteEffect(node,"车辆进路口排队",c.Enable);Publish();
+   }));
+   AddBinding(new TriggerBinding<string>("RoadLaneLock","removeJunction",json=>{if(ReadNode(json,out var c,out var node)){Rules.SetNoCrossing(node,false);Rules.SetQueueInside(node,false);Publish();}}));
    AddBinding(new TriggerBinding<string>("RoadLaneLock","focusJunction",json=>{if(ReadNode(json,out var c,out var node))MoveCamera(EntityManager.GetComponentData<Node>(node).m_Position);}));
   }
 
@@ -362,7 +366,8 @@ namespace RoadLaneLock
   {
    var r=Rules;r.CrossingNodes(closedNodes);
    var list=new List<object>();
-   foreach(var node in r.NoCrossing)if(EntityManager.Exists(node)&&EntityManager.HasComponent<Node>(node))list.Add(new{node.Index,node.Version,Name=PlaceName(node)});
+   var set=new List<Entity>(r.NoCrossing);foreach(var node in r.QueueInside)if(!r.NoCrossing.Contains(node))set.Add(node);
+   foreach(var node in set)if(EntityManager.Exists(node)&&EntityManager.HasComponent<Node>(node))list.Add(new{node.Index,node.Version,Name=PlaceName(node),Crossing=r.NoCrossing.Contains(node),Queue=r.QueueInside.Contains(node)});
    var selected=picker.SelectedNode;
    if(selected==Entity.Null||!EntityManager.Exists(selected))
     return new{Selected=false,HoverName=picker.HoveredNode!=Entity.Null&&EntityManager.Exists(picker.HoveredNode)?PlaceName(picker.HoveredNode):null,List=list};
@@ -379,7 +384,9 @@ namespace RoadLaneLock
      var other=e.m_Start==selected?e.m_End:e.m_Start;
      if(other!=selected&&!closedNodes.Contains(other)&&Crossings(other)>0){alternative=true;break;}
     }
-   return new{Selected=true,selected.Index,selected.Version,Name=PlaceName(selected),Roads=roads,Crossings=Crossings(selected),Closed=closed,Auto=auto,Warn=closed&&!alternative,List=list};
+   int straight=r.StraightLanes(selected,null,out bool signal);
+   return new{Selected=true,selected.Index,selected.Version,Name=PlaceName(selected),Roads=roads,Crossings=Crossings(selected),Closed=closed,Auto=auto,Warn=closed&&!alternative,
+    Queue=r.QueueInside.Contains(selected),StraightLanes=straight,QueueSignal=signal,List=list};
   }
 
   void DrawJunctionOverlay()
@@ -396,6 +403,10 @@ namespace RoadLaneLock
     if(node==Entity.Null||!EntityManager.Exists(node)||!EntityManager.HasComponent<Node>(node))return;
     buffer.DrawCircle(color,new UnityEngine.Color32(color.r,color.g,color.b,30),1.1f,0,new float2(0,1),EntityManager.GetComponentData<Node>(node).m_Position,size);
    }
+   var cyan=new UnityEngine.Color32(34,211,238,230);
+   foreach(var node in Rules.QueueInside)
+    if(EntityManager.Exists(node)&&EntityManager.HasComponent<Node>(node))
+     buffer.DrawCircle(cyan,new UnityEngine.Color32(34,211,238,30),.9f,0,new float2(0,1),EntityManager.GetComponentData<Node>(node).m_Position,closedNodes.Contains(node)?18f:22f);
    Ring(picker.HoveredNode,new UnityEngine.Color32(255,255,255,150),26f);
    Ring(picker.SelectedNode,UiTheme.Accent((byte)240),28f);
   }

@@ -557,5 +557,16 @@
  "{0}号线": "Linia {0}",
  "柏林 U-Bahn": "U-Bahn w Berlinie",
  "慕尼黑 U-Bahn": "U-Bahn w Monachium",
- "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Taksówka, która stoi 15 s tuż przed miejscem wsiadania lub wysiadania i blokuje pojazdy za sobą, zabiera lub wysadza pasażerów na miejscu."
+ "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Taksówka, która stoi 15 s tuż przed miejscem wsiadania lub wysiadania i blokuje pojazdy za sobą, zabiera lub wysadza pasażerów na miejscu.",
+ "路口内可排队": "Kolejka w skrzyżowaniu",
+ "选一个路口设规则：关掉人行横道，或让车辆直接开进路口排队。": "Zasady dla jednego skrzyżowania: zamknij przejścia dla pieszych albo pozwól pojazdom wjechać i ustawić się w kolejce w środku.",
+ "车辆进路口排队": "Kolejka wewnątrz skrzyżowania",
+ "车辆直接开进路口，跟着前车排队": "Pojazdy wjeżdżają i ustawiają się za poprzednim",
+ "原版：出口放不下就停在路口外": "Domyślnie: czekaj przed skrzyżowaniem, jeśli za nim nie ma miejsca",
+ "这个路口有红绿灯或停车标志：车辆仍会在路口外等，这个开关不起作用。": "To skrzyżowanie ma sygnalizację lub znaki stop: pojazdy nadal czekają przed nim, ten przełącznik nie działa.",
+ "排进路口的车会挡住横穿这个路口的车流：只适合匝道并入、分出这类路口，十字路口用了可能锁死。": "Pojazdy stojące w skrzyżowaniu blokują ruch poprzeczny: używaj tylko tam, gdzie łącznice się włączają lub odchodzą; na zwykłym skrzyżowaniu może dojść do zakorkowania.",
+ "已设规则的路口": "Skrzyżowania z zasadami",
+ "还没有设规则的路口。点击地图上的路口开始。": "Brak zasad skrzyżowań. Kliknij skrzyżowanie na mapie, aby zacząć.",
+ "移除规则": "Usuń zasady",
+ "原版车辆开进路口前，会先看出了路口那段路放不放得下自己，放不下就停在路口外，路口里不排队。开启「车辆进路口排队」后，这个路口的直行车道不再做这项检查，车会开进去跟着前车排；转弯车道仍按原版。": "Przed wjazdem na skrzyżowanie pojazd sprawdza, czy za nim jest dla niego miejsce; jeśli nie, czeka przed nim i nikt nie stoi w środku. Po włączeniu „Kolejka wewnątrz skrzyżowania” pasy na wprost tego skrzyżowania pomijają to sprawdzenie: pojazdy wjeżdżają i ustawiają się w kolejce. Pasy skrętu zachowują sprawdzenie gry."
 }

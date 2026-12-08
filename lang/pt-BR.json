@@ -557,5 +557,16 @@
  "{0}号线": "Linha {0}",
  "柏林 U-Bahn": "U-Bahn de Berlim",
  "慕尼黑 U-Bahn": "U-Bahn de Munique",
- "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Um táxi parado por 15 s a um passo do ponto de embarque ou desembarque, com veículos atrás, embarca ou desembarca os passageiros ali mesmo."
+ "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Um táxi parado por 15 s a um passo do ponto de embarque ou desembarque, com veículos atrás, embarca ou desembarca os passageiros ali mesmo.",
+ "路口内可排队": "Fila interna permitida",
+ "选一个路口设规则：关掉人行横道，或让车辆直接开进路口排队。": "Regras para um cruzamento: fechar as faixas de pedestres ou deixar os veículos entrarem e fazerem fila dentro.",
+ "车辆进路口排队": "Fila dentro do cruzamento",
+ "车辆直接开进路口，跟着前车排队": "Os veículos entram e fazem fila atrás do da frente",
+ "原版：出口放不下就停在路口外": "Padrão: esperar fora se não houver espaço depois do cruzamento",
+ "这个路口有红绿灯或停车标志：车辆仍会在路口外等，这个开关不起作用。": "Este cruzamento tem semáforos ou placas de pare: os veículos continuam esperando fora; este botão não tem efeito.",
+ "排进路口的车会挡住横穿这个路口的车流：只适合匝道并入、分出这类路口，十字路口用了可能锁死。": "Veículos em fila dentro bloqueiam o tráfego que cruza: use só onde rampas entram ou saem; num cruzamento comum pode travar tudo.",
+ "已设规则的路口": "Cruzamentos com regras",
+ "还没有设规则的路口。点击地图上的路口开始。": "Ainda não há regras de cruzamento. Clique num cruzamento no mapa para começar.",
+ "移除规则": "Remover regras",
+ "原版车辆开进路口前，会先看出了路口那段路放不放得下自己，放不下就停在路口外，路口里不排队。开启「车辆进路口排队」后，这个路口的直行车道不再做这项检查，车会开进去跟着前车排；转弯车道仍按原版。": "Antes de entrar num cruzamento, o veículo verifica se há espaço para ele na via seguinte; se não houver, espera fora e ninguém faz fila dentro. Com \"Fila dentro do cruzamento\" ligado, as faixas retas deste cruzamento pulam essa verificação: os veículos entram e fazem fila. As faixas de conversão mantêm a verificação do jogo."
 }

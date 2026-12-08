@@ -586,5 +586,16 @@
  "东铁线": "East Rail Line",
  "屯马线": "Tuen Ma Line",
  "南港岛线": "South Island Line",
- "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "A taxi one step short of its pickup or drop-off that has stood for 15 s with vehicles queued behind it lets people in or out where it is."
+ "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "A taxi one step short of its pickup or drop-off that has stood for 15 s with vehicles queued behind it lets people in or out where it is.",
+ "路口内可排队": "Queue inside allowed",
+ "选一个路口设规则：关掉人行横道，或让车辆直接开进路口排队。": "Set rules for one junction: close its crossings, or let vehicles drive in and queue inside.",
+ "车辆进路口排队": "Queue inside the junction",
+ "车辆直接开进路口，跟着前车排队": "Vehicles drive in and queue behind the car ahead",
+ "原版：出口放不下就停在路口外": "Game default: wait outside if there is no room past the junction",
+ "这个路口有红绿灯或停车标志：车辆仍会在路口外等，这个开关不起作用。": "This junction has traffic lights or stop signs: vehicles still wait outside, so this switch has no effect.",
+ "排进路口的车会挡住横穿这个路口的车流：只适合匝道并入、分出这类路口，十字路口用了可能锁死。": "Vehicles queuing inside block traffic crossing this junction: use it only where ramps merge or split off; at a crossroads it may gridlock.",
+ "已设规则的路口": "Junctions with rules",
+ "还没有设规则的路口。点击地图上的路口开始。": "No junction rules yet. Click a junction on the map to start.",
+ "移除规则": "Remove rules",
+ "原版车辆开进路口前，会先看出了路口那段路放不放得下自己，放不下就停在路口外，路口里不排队。开启「车辆进路口排队」后，这个路口的直行车道不再做这项检查，车会开进去跟着前车排；转弯车道仍按原版。": "Before entering a junction, a vehicle checks whether the road past it has room for it; if not, it waits outside and nobody queues inside. With \"Queue inside the junction\" on, the straight-ahead lanes of this junction skip that check, so vehicles drive in and queue behind the car ahead; turning lanes keep the game's check."
 }

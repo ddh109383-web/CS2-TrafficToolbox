@@ -14,6 +14,7 @@ Traffic Toolbox adds lane-level traffic rules to Cities: Skylines II. Every rule
 
 **Junction rules**
 - No pedestrian crossing: crosswalks at the junction close, and people use a footbridge or another junction.
+- Queue inside the junction: vehicles drive in and queue behind the car ahead instead of waiting outside until the road past it has room. Straight-ahead lanes only; meant for junctions where ramps merge or split off.
 
 **Congestion relief**
 These only apply on roads you choose to monitor:
@@ -44,7 +45,7 @@ These only apply on roads you choose to monitor:
 交通工具箱为《都市：天际线 2》加入车道级的交通规则。每条规则都会画在路面上，路上就看得到规则在管什么。
 
 - **路段规则**：禁止变道（白实线）；按路段限速（每条车道刷数字，寻路也按新限速算）；双黄线（封住出入口左转、掉头和路段中间的横穿，出警中的救护车、消防车和警车仍可跨线）；按车型分道（私家车、货车、公交、出租、摩托车、自行车、市政车），每条车道各有标志。
-- **路口规则**：禁止行人过街，人行横道关闭，行人改走天桥或别的路口。
+- **路口规则**：禁止行人过街，人行横道关闭，行人改走天桥或别的路口；车辆进路口排队：车直接开进路口跟着前车排，不在路口外等（只管直行车道，适合匝道并入、分出这类路口）。
 - **拥堵疏导**（只在你开启监测的路段生效）：
   - 等转弯卡住的头车放弃转弯直行，到下一个路口再重新找路。
   - 从建筑出来、横在路中间的车放弃跨线，并入本侧车道重新找路。
@@ -71,13 +72,11 @@ These only apply on roads you choose to monitor:
 	<Screenshot Value="Properties/Screenshot10.jpg" />
 	<Tag Value="Code Mod" />
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/traffic-toolbox-feedback-bug-reports.1952927/" />
-	<ModVersion Value="0.3.27" />
+	<ModVersion Value="0.3.28" />
 	<GameVersion Value="1.7.*" />
 	<ChangeLog>
-- Congestion relief: people now run to a taxi that has stopped for them on a monitored road.
-- Bicycle lanes no longer count as a travel direction, so a one-way street shows only the direction cars drive in.
-- 拥堵疏导：出租车停在监测路段上接客时，乘客会跑着上车。
-- 自行车道不再算作行驶方向，单行道只显示机动车的方向。
+- Junction rules: new "Queue inside the junction" switch. Vehicles drive into the chosen junction and queue behind the car ahead instead of waiting outside until the road past it has room. Straight-ahead lanes only; meant for junctions where ramps merge or split off.
+- 路口规则：新增「车辆进路口排队」。选中的路口里，车直接开进去跟着前车排，不再停在路口外等出口空出位置。只管直行车道，适合匝道并入、分出这类路口。
 	</ChangeLog>
 	<ExternalLink Type="github" Url="https://github.com/ddh109383-web/CS2-TrafficToolbox" />
 </Publish>

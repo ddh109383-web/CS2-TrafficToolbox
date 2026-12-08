@@ -13,7 +13,7 @@ Status: **alpha (0.3.27)**, on Paradox Mods (id 170497). The internal name is `R
   - Speed limit per road (number painted on every lane; route planning uses the new speed).
   - Double yellow line (closes driveway left turns, U-turns and mid-block crossings).
   - Lane access by vehicle type: cars, trucks, buses, taxis, motorbikes, bicycles and service vehicles. Each lane gets its own sign.
-- **Junction rules**: ban pedestrians from crossing a junction. Crosswalks are closed, and people use a footbridge or another junction instead.
+- **Junction rules**: ban pedestrians from crossing a junction. Crosswalks are closed, and people use a footbridge or another junction instead. Queue inside the junction: vehicles drive into the chosen junction and queue behind the car ahead instead of waiting outside until the road past it has room (straight-ahead lanes only; meant for junctions where ramps merge or split off).
 - **Congestion relief**: the head of a queue that's stuck waiting to turn gives up and drives straight on, then re-routes from the next junction.
 - **Traffic info**
   - Live vehicle mix.
@@ -73,7 +73,7 @@ node tests/palette.test.mjs
   - 按路段限速（每条车道都刷上数字，寻路也按新限速算）。
   - 双黄线：封住出入口左转、掉头和路段中间的横穿。
   - 按车型分道：私家车、货车、公交、出租、摩托车、自行车、市政车，每条车道各有标志。
-- **路口规则**：禁止行人过街，人行横道关闭，行人改走天桥或别的路口。
+- **路口规则**：禁止行人过街，人行横道关闭，行人改走天桥或别的路口。车辆进路口排队：选中的路口不再要求出口有空位才进，车直接开进路口跟着前车排（只管直行车道，适合匝道并入、分出这类路口）。
 - **拥堵疏导**：等着转弯又卡住的头车放弃转弯、直行通过，到下一个路口再重新找路。
 - **交通信息**
   - 实时车型构成。

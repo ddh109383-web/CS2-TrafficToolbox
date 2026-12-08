@@ -557,5 +557,16 @@
  "{0}号线": "Línea {0}",
  "柏林 U-Bahn": "U-Bahn de Berlín",
  "慕尼黑 U-Bahn": "U-Bahn de Múnich",
- "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Un taxi parado 15 s justo antes de su punto de recogida o bajada, con vehículos detrás, deja subir o bajar a los pasajeros allí mismo."
+ "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Un taxi parado 15 s justo antes de su punto de recogida o bajada, con vehículos detrás, deja subir o bajar a los pasajeros allí mismo.",
+ "路口内可排队": "Cola dentro permitida",
+ "选一个路口设规则：关掉人行横道，或让车辆直接开进路口排队。": "Reglas para un cruce: cerrar sus pasos de peatones o dejar que los vehículos entren y hagan cola dentro.",
+ "车辆进路口排队": "Hacer cola dentro del cruce",
+ "车辆直接开进路口，跟着前车排队": "Los vehículos entran y hacen cola tras el de delante",
+ "原版：出口放不下就停在路口外": "Por defecto: esperar fuera si no hay sitio tras el cruce",
+ "这个路口有红绿灯或停车标志：车辆仍会在路口外等，这个开关不起作用。": "Este cruce tiene semáforos o señales de stop: los vehículos siguen esperando fuera; este interruptor no tiene efecto.",
+ "排进路口的车会挡住横穿这个路口的车流：只适合匝道并入、分出这类路口，十字路口用了可能锁死。": "Los vehículos en cola dentro bloquean el tráfico que cruza: úsalo solo donde se incorporan o salen rampas; en un cruce normal puede atascarse todo.",
+ "已设规则的路口": "Cruces con reglas",
+ "还没有设规则的路口。点击地图上的路口开始。": "Aún no hay reglas de cruce. Haz clic en un cruce del mapa para empezar.",
+ "移除规则": "Quitar reglas",
+ "原版车辆开进路口前，会先看出了路口那段路放不放得下自己，放不下就停在路口外，路口里不排队。开启「车辆进路口排队」后，这个路口的直行车道不再做这项检查，车会开进去跟着前车排；转弯车道仍按原版。": "Antes de entrar en un cruce, el vehículo comprueba si hay sitio para él en la vía siguiente; si no, espera fuera y nadie hace cola dentro. Con «Hacer cola dentro del cruce» activado, los carriles rectos de este cruce omiten esa comprobación y los vehículos entran y hacen cola; los carriles de giro mantienen la del juego."
 }

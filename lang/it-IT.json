@@ -557,5 +557,16 @@
  "{0}号线": "Linea {0}",
  "柏林 U-Bahn": "U-Bahn di Berlino",
  "慕尼黑 U-Bahn": "U-Bahn di Monaco",
- "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Un taxi fermo da 15 s a un passo dal punto di salita o discesa, con veicoli in coda dietro, fa salire o scendere i passeggeri sul posto."
+ "出租车接客或送客只差最后一步，却停满 15 秒且身后有车排队，就地上下客。": "Un taxi fermo da 15 s a un passo dal punto di salita o discesa, con veicoli in coda dietro, fa salire o scendere i passeggeri sul posto.",
+ "路口内可排队": "Coda interna consentita",
+ "选一个路口设规则：关掉人行横道，或让车辆直接开进路口排队。": "Regole per un incrocio: chiudere gli attraversamenti o lasciare che i veicoli entrino e si mettano in coda dentro.",
+ "车辆进路口排队": "Coda dentro l'incrocio",
+ "车辆直接开进路口，跟着前车排队": "I veicoli entrano e si accodano a quello davanti",
+ "原版：出口放不下就停在路口外": "Predefinito: aspettare fuori se oltre l'incrocio non c'è posto",
+ "这个路口有红绿灯或停车标志：车辆仍会在路口外等，这个开关不起作用。": "Questo incrocio ha semafori o stop: i veicoli aspettano comunque fuori, l'interruttore non ha effetto.",
+ "排进路口的车会挡住横穿这个路口的车流：只适合匝道并入、分出这类路口，十字路口用了可能锁死。": "I veicoli in coda dentro bloccano il traffico che attraversa: usalo solo dove le rampe si immettono o escono; in un incrocio vero può bloccarsi tutto.",
+ "已设规则的路口": "Incroci con regole",
+ "还没有设规则的路口。点击地图上的路口开始。": "Nessuna regola di incrocio. Fai clic su un incrocio della mappa per iniziare.",
+ "移除规则": "Rimuovi regole",
+ "原版车辆开进路口前，会先看出了路口那段路放不放得下自己，放不下就停在路口外，路口里不排队。开启「车辆进路口排队」后，这个路口的直行车道不再做这项检查，车会开进去跟着前车排；转弯车道仍按原版。": "Prima di entrare in un incrocio, il veicolo controlla se oltre c'è posto per lui; altrimenti aspetta fuori e nessuno si accoda dentro. Con «Coda dentro l'incrocio» le corsie diritte di questo incrocio saltano il controllo: i veicoli entrano e si accodano. Le corsie di svolta mantengono il controllo del gioco."
 }

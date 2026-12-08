@@ -913,7 +913,7 @@ namespace RoadLaneLock
       for(int n=0;n<next.Length;n++)
       {
        if(Protected(next[n]))continue;
-       int score=((CarLanes[next[n]].m_Flags&NetFlags.Forward)!=0?0:1000000)+next[n].Index;
+       int score=((CarLanes[next[n]].m_Flags&TurnMask)==0?0:1000000)+next[n].Index; // straight on first (also junction lanes whose Forward flag 进路口排队 took off)
        if(score<best){best=score;chosen=next[n];}
       }
       if(chosen==Entity.Null)break;
@@ -971,7 +971,7 @@ namespace RoadLaneLock
       for(int n=0;n<next.Length;n++)
       {
        if(Protected(next[n]))continue;
-       int score=((CarLanes[next[n]].m_Flags&NetFlags.Forward)!=0?0:1000000)+next[n].Index;
+       int score=((CarLanes[next[n]].m_Flags&TurnMask)==0?0:1000000)+next[n].Index; // straight on first (also junction lanes whose Forward flag 进路口排队 took off)
        if(score<best){best=score;chosen=next[n];}
       }
       if(chosen==Entity.Null)break;
@@ -1010,6 +1010,7 @@ namespace RoadLaneLock
     scratch.Dispose();owners.Dispose();
    }
 
+   const NetFlags TurnMask=NetFlags.UTurnLeft|NetFlags.TurnLeft|NetFlags.TurnRight|NetFlags.UTurnRight|NetFlags.GentleTurnLeft|NetFlags.GentleTurnRight;
    VFlags TurnFlags(Entity lane)
    {
     VFlags flags=0;
