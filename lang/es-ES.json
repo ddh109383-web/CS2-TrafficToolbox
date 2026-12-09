@@ -529,6 +529,8 @@
  "已设双黄线": "Dobles líneas amarillas",
  "已设限行": "Restricciones",
  "禁止过街后让行人改道": "Desviar peatones tras cerrar los pasos",
+ "路面显示禁止变道文字": "Mostrar el texto «no cambiar carril» en la calzada",
+ "在禁止变道的车道上喷涂「禁止变道」字样。关掉后只保留车道间的实线，规则照常生效。": "Pinta el texto «NO CAMBIAR CARRIL» en los carriles con cambio de carril prohibido. Desactívalo para dejar solo las líneas continuas entre carriles; la regla sigue aplicándose.",
  "路口新关闭人行横道时，已经规划好要从这里过马路的行人立即重新寻路，不再横穿。": "Cuando un cruce cierra sus pasos, los peatones que iban a cruzar allí buscan al instante otro camino en vez de cruzar.",
  "外观": "Apariencia",
  "面板使用原版风格配色": "Colores de panel estilo juego",

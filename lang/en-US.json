@@ -539,6 +539,8 @@
  "已设双黄线": "Double yellow lines",
  "已设限行": "Restrictions",
  "禁止过街后让行人改道": "Re-route pedestrians after closing crossings",
+ "路面显示禁止变道文字": "Show \"no lane change\" text on the road",
+ "在禁止变道的车道上喷涂「禁止变道」字样。关掉后只保留车道间的实线，规则照常生效。": "Paints the \"NO LANE CHANGE\" text on lanes where lane changes are blocked. Turn off to keep only the solid lines between lanes; the rule still applies.",
  "路口新关闭人行横道时，已经规划好要从这里过马路的行人立即重新寻路，不再横穿。": "When a junction closes its crossings, pedestrians already planning to cross there find a new route right away instead of walking across.",
  "外观": "Appearance",
  "面板使用原版风格配色": "Use the game-style panel colours",

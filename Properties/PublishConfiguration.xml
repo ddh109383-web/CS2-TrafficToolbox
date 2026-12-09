@@ -72,11 +72,11 @@ These only apply on roads you choose to monitor:
 	<Screenshot Value="Properties/Screenshot10.jpg" />
 	<Tag Value="Code Mod" />
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/traffic-toolbox-feedback-bug-reports.1952927/" />
-	<ModVersion Value="0.3.28" />
+	<ModVersion Value="0.3.29" />
 	<GameVersion Value="1.7.*" />
 	<ChangeLog>
-- Junction rules: new "Queue inside the junction" switch. Vehicles drive into the chosen junction and queue behind the car ahead instead of waiting outside until the road past it has room. Straight-ahead lanes only; meant for junctions where ramps merge or split off.
-- 路口规则：新增「车辆进路口排队」。选中的路口里，车直接开进去跟着前车排，不再停在路口外等出口空出位置。只管直行车道，适合匝道并入、分出这类路口。
+- Settings: new "Show \"no lane change\" text on the road" switch (Lane rules group). Turn it off to keep only the solid lines between locked lanes; the rule still applies.
+- 设置：新增「路面显示禁止变道文字」开关（车道规则分组）。关掉后只保留车道间的实线，禁止变道照常生效。
 	</ChangeLog>
 	<ExternalLink Type="github" Url="https://github.com/ddh109383-web/CS2-TrafficToolbox" />
 </Publish>

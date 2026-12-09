@@ -2,14 +2,14 @@
 
 A Cities: Skylines II code mod for lane-level traffic rules. Every rule is painted on the road, so you can see on the street what the rule does.
 
-Status: **alpha (0.3.27)**, on Paradox Mods (id 170497). The internal name is `RoadLaneLock`, and saves use it.
+Status: **alpha (0.3.29)**, on Paradox Mods (id 170497). The internal name is `RoadLaneLock`, and saves use it.
 
 [中文说明](#中文说明)
 
 ## Features
 
 - **Road rules**
-  - No lane change on a section (solid white lines).
+  - No lane change on a section (solid white lines; the painted text can be turned off in the settings).
   - Speed limit per road (number painted on every lane; route planning uses the new speed).
   - Double yellow line (closes driveway left turns, U-turns and mid-block crossings).
   - Lane access by vehicle type: cars, trucks, buses, taxis, motorbikes, bicycles and service vehicles. Each lane gets its own sign.
@@ -66,10 +66,10 @@ node tests/palette.test.mjs
 
 交通工具箱是《都市：天际线 2》的代码模组，做车道级的交通规则。每条规则都会画到路面上，路上看得到规则在管什么。
 
-当前是 **alpha 0.3.27**，已上架 Paradox Mods（编号 170497）。内部名叫 `RoadLaneLock`，存档里用的也是这个名字。
+当前是 **alpha 0.3.29**，已上架 Paradox Mods（编号 170497）。内部名叫 `RoadLaneLock`，存档里用的也是这个名字。
 
 - **路段规则**
-  - 禁止变道（白实线）。
+  - 禁止变道（白实线；路面文字可在设置里关掉）。
   - 按路段限速（每条车道都刷上数字，寻路也按新限速算）。
   - 双黄线：封住出入口左转、掉头和路段中间的横穿。
   - 按车型分道：私家车、货车、公交、出租、摩托车、自行车、市政车，每条车道各有标志。

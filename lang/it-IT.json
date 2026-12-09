@@ -529,6 +529,8 @@
  "已设双黄线": "Doppie linee gialle",
  "已设限行": "Restrizioni",
  "禁止过街后让行人改道": "Devia i pedoni dopo aver chiuso gli attraversamenti",
+ "路面显示禁止变道文字": "Mostra la scritta «vietato cambiare corsia» sulla strada",
+ "在禁止变道的车道上喷涂「禁止变道」字样。关掉后只保留车道间的实线，规则照常生效。": "Dipinge la scritta «VIETATO CAMBIARE CORSIA» sulle corsie con cambio corsia vietato. Disattivandola restano solo le linee continue tra le corsie; la regola resta valida.",
  "路口新关闭人行横道时，已经规划好要从这里过马路的行人立即重新寻路，不再横穿。": "Quando un incrocio chiude i suoi attraversamenti, i pedoni che volevano attraversare lì cercano subito un'altra strada invece di attraversare.",
  "外观": "Aspetto",
  "面板使用原版风格配色": "Colori del pannello in stile gioco",

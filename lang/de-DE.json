@@ -529,6 +529,8 @@
  "已设双黄线": "Doppelte gelbe Linien",
  "已设限行": "Beschränkungen",
  "禁止过街后让行人改道": "Fußgänger nach Schließen der Übergänge umleiten",
+ "路面显示禁止变道文字": "„Kein Spurwechsel“-Schrift auf der Straße zeigen",
+ "在禁止变道的车道上喷涂「禁止变道」字样。关掉后只保留车道间的实线，规则照常生效。": "Malt den Schriftzug „KEIN SPURWECHSEL“ auf Fahrspuren mit Spurwechselverbot. Ausgeschaltet bleiben nur die durchgezogenen Linien zwischen den Spuren; die Regel gilt weiter.",
  "路口新关闭人行横道时，已经规划好要从这里过马路的行人立即重新寻路，不再横穿。": "Schließt eine Kreuzung ihre Übergänge, suchen Fußgänger, die dort queren wollten, sofort einen neuen Weg, statt hinüberzulaufen.",
  "外观": "Darstellung",
  "面板使用原版风格配色": "Panelfarben im Spielstil",

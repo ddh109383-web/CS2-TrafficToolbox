@@ -529,6 +529,8 @@
  "已设双黄线": "Doubles lignes jaunes",
  "已设限行": "Restrictions",
  "禁止过街后让行人改道": "Réacheminer les piétons après fermeture des passages",
+ "路面显示禁止变道文字": "Afficher le texte « changement de voie interdit » sur la chaussée",
+ "在禁止变道的车道上喷涂「禁止变道」字样。关掉后只保留车道间的实线，规则照常生效。": "Peint le texte « CHANGEMENT DE VOIE INTERDIT » sur les voies où le changement de voie est interdit. Désactivé, seules les lignes continues entre les voies restent ; la règle s'applique toujours.",
  "路口新关闭人行横道时，已经规划好要从这里过马路的行人立即重新寻路，不再横穿。": "Quand un carrefour ferme ses passages, les piétons qui comptaient y traverser cherchent aussitôt un nouveau chemin au lieu de traverser.",
  "外观": "Apparence",
  "面板使用原版风格配色": "Couleurs de panneau façon jeu",

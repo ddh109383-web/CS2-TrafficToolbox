@@ -33,7 +33,7 @@ namespace RoadLaneLock
   Material paint;
   bool shaderUnavailable;
   int revision = -1,monitorRevision = -1,parkingRevision=-1;
-  float nextCheck;bool navigationVisible;
+  float nextCheck;bool navigationVisible,paintText=true;
 
   protected override void OnUpdate()
   {
@@ -45,7 +45,8 @@ namespace RoadLaneLock
    bool changed=navigationVisible!=coordinator.RulesActive || revision!=executor.RuleRevision || monitorRevision!=executor.MonitorRevision || parkingRevision!=(parking?.Revision??0);
    if (!changed && UnityEngine.Time.unscaledTime < nextCheck) return;
    var language=LegendForLocale();
-   if(language!=legend||parkingLocale!=ParkingLocale()){Clear();legend=language;parkingLocale=ParkingLocale();changed=true;}
+   bool showText=Mod.Settings?.LaneChangeText??true;
+   if(language!=legend||parkingLocale!=ParkingLocale()||showText!=paintText){Clear();legend=language;parkingLocale=ParkingLocale();paintText=showText;changed=true;}
    if(changed)
    {
     navigationVisible=coordinator.RulesActive;roads.Clear();
@@ -101,7 +102,7 @@ namespace RoadLaneLock
    var lanes = new List<NetCompositionLane>();
    foreach (var lane in EntityManager.GetBuffer<NetCompositionLane>(drawing.Composition, true))
     if ((lane.m_Flags & LaneFlags.Road) != 0 && (lane.m_Flags & LaneFlags.Master) == 0) lanes.Add(lane);
-   if(drawing.Directions!=0)foreach(var lane in lanes)PaintLane(road,drawing,lane,width);
+   if(drawing.Directions!=0&&paintText)foreach(var lane in lanes)PaintLane(road,drawing,lane,width);
    lanes.Sort((a,b) => a.m_Position.x.CompareTo(b.m_Position.x));
    for (int i = 1; i < lanes.Count; ++i)
    {

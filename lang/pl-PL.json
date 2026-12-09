@@ -529,6 +529,8 @@
  "已设双黄线": "Podwójne żółte linie",
  "已设限行": "Ograniczenia",
  "禁止过街后让行人改道": "Przekierowuj pieszych po zamknięciu przejść",
+ "路面显示禁止变道文字": "Pokazuj napis „zakaz zmiany pasa” na jezdni",
+ "在禁止变道的车道上喷涂「禁止变道」字样。关掉后只保留车道间的实线，规则照常生效。": "Maluje napis „ZAKAZ ZMIANY PASA” na pasach z zakazem zmiany pasa. Po wyłączeniu zostają tylko linie ciągłe między pasami; zasada nadal obowiązuje.",
  "路口新关闭人行横道时，已经规划好要从这里过马路的行人立即重新寻路，不再横穿。": "Gdy skrzyżowanie zamyka przejścia, piesi, którzy mieli tam przejść, od razu szukają nowej drogi zamiast przechodzić.",
  "外观": "Wygląd",
  "面板使用原版风格配色": "Kolory panelu w stylu gry",

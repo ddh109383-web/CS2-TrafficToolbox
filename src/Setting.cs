@@ -31,6 +31,9 @@ namespace RoadLaneLock
   // Closing driveway lanes for the double yellow line also re-plans cars already routed through them.
   [SettingsUISection(Section,Group)]
   public bool DoubleYellowReroute{get;set;}=true;
+  // Road paint text ("NO LANE CHANGE") on lane-locked lanes. Off keeps the solid divider lines only.
+  [SettingsUISection(Section,Group)]
+  public bool LaneChangeText{get;set;}=true;
   // Closing crossings for 禁止行人过街 also re-plans people already routed across them.
   [SettingsUISection(Section,Group)]
   public bool CrossingReroute{get;set;}=true;
@@ -45,7 +48,7 @@ namespace RoadLaneLock
   public bool ExportTranslation{set{var path=L.ExportTemplate();if(path!=null){Mod.Log.Info("翻译模板已导出："+path);L.OpenFolder();}}}
   [SettingsUIButton,SettingsUISection(Section,LanguageGroup)]
   public bool OpenLanguageFolder{set{L.OpenFolder();L.Refresh(true);}}
-  public override void SetDefaults(){PauseOnGameUpdate=false;AutoOpenTransit=true;SyncNativeLine=true;ClearParkedOnBan=true;DoubleYellowReroute=true;CrossingReroute=true;VanillaTheme=false;DiagnosticLogging=false;}
+  public override void SetDefaults(){PauseOnGameUpdate=false;AutoOpenTransit=true;SyncNativeLine=true;ClearParkedOnBan=true;DoubleYellowReroute=true;CrossingReroute=true;LaneChangeText=true;VanillaTheme=false;DiagnosticLogging=false;}
  }
 
  // Settings page text for one game language, from the same tables as the panel (source = Simplified Chinese).
@@ -82,6 +85,8 @@ namespace RoadLaneLock
     {setting.GetOptionLabelLocaleID(nameof(Setting.CrossingReroute)),T("禁止过街后让行人改道")},
     {setting.GetOptionDescLocaleID(nameof(Setting.CrossingReroute)),T("路口新关闭人行横道时，已经规划好要从这里过马路的行人立即重新寻路，不再横穿。")},
     {setting.GetOptionDescLocaleID(nameof(Setting.DoubleYellowReroute)),T("双黄线新封住出入口车道时，已经规划好要走这些车道的车辆立即重新寻路，不再压线驶过。")},
+    {setting.GetOptionLabelLocaleID(nameof(Setting.LaneChangeText)),T("路面显示禁止变道文字")},
+    {setting.GetOptionDescLocaleID(nameof(Setting.LaneChangeText)),T("在禁止变道的车道上喷涂「禁止变道」字样。关掉后只保留车道间的实线，规则照常生效。")},
     {setting.GetOptionLabelLocaleID(nameof(Setting.PauseOnGameUpdate)),T("游戏更新后暂停全部规则")},
     {setting.GetOptionDescLocaleID(nameof(Setting.PauseOnGameUpdate)),T("游戏更新到本模组还没验证过的版本时，暂停本模组的全部规则（禁止变道、拥堵疏导、限速、限行、双黄线、禁止过街、禁停），等模组更新后再恢复。规则会照常保存，不会丢。默认关闭：游戏更新后照常运行。")},
     {setting.GetOptionLabelLocaleID(nameof(Setting.ExportTranslation)),T("导出翻译模板")},
